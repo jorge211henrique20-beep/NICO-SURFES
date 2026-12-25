@@ -45,6 +45,7 @@ module.exports = async function youtubeSearch(req, res) {
 
   const params = new URLSearchParams({
     part: 'snippet',
+    key,
     q,
     type: 'video',
     maxResults: '10',
