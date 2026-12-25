@@ -16,6 +16,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2322357a%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2213%22%20fill%3D%22%23ffc62b%22%2F%3E%3Cpath%20d%3D%22M15.1%2024.6L11.8%2024.6L11.8%207.4L15.3%207.4L16.9%2015.6L16.9%207.4L20.2%207.4L20.2%2024.6L16.9%2024.6L15.1%2016%22%20fill%3D%22%23151a33%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/youtube.css">
 </head>
 <body>
 <main>
@@ -92,6 +93,7 @@
       <div class="acts">
         <button class="btn big verde" id="bJogar" type="button"><span class="play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7.5 5.2c0-1.2 1.3-1.9 2.3-1.3l10 6.4c1 .6 1 2 0 2.6l-10 6.4c-1 .6-2.3-.1-2.3-1.3z" transform="translate(-3 -2.4) scale(1.25)"/></svg></span>Jogar</button>
         <button class="btn blue" id="bMulti" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="8.500" cy="7.500" r="4"/><path class="f" d="M1.500 19.500c0-4 3-6.500 7-6.500s7 2.500 7 6.500c0 .8-.5 1.300-1.300 1.300H2.800c-.8 0-1.300-.5-1.300-1.300z"/><circle class="f" cx="17" cy="8.500" r="3"/><path class="f" d="M17.300 20.800h4c.7 0 1.200-.5 1.200-1.200 0-3.200-2.300-5.600-5.500-5.600-.7 0-1.300.1-1.900.3 1.600 1.300 2.500 3.200 2.500 5.300 0 .4-.1.800-.3 1.200z"/></svg>Multiplayer</button>
+      <button class="btn blue" id="bYoutube" type="button" aria-haspopup="dialog" aria-controls="ytModal">Músicas</button>
         <button class="btn ciano" id="bChat" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3C6.200 3 1.800 6.500 1.800 11c0 2.500 1.400 4.700 3.600 6.200-.1 1.300-.7 2.600-1.700 3.600-.3.300-.1.900.4.900 2.200-.1 4.100-.9 5.500-2.100.8.100 1.600.200 2.400.200 5.800 0 10.200-3.600 10.200-8.800S17.800 3 12 3z"/><g style="fill:#0c7f9c;stroke:none"><circle cx="7.300" cy="11.200" r="1.500"/><circle cx="12" cy="11.200" r="1.500"/><circle cx="16.700" cy="11.200" r="1.500"/></g></svg>Chat<span class="novas" id="chNovas" hidden></span></button>
         <button class="btn rosa" id="bSkins" data-go="skins" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8.300 3.200 2.700 5.900c-.8.4-1.200 1.300-.9 2.100l1.300 3.700c.3.800 1.100 1.200 1.900 1l1.500-.4V19.500c0 .9.700 1.500 1.500 1.500h8c.8 0 1.500-.6 1.500-1.500v-7.200l1.500.4c.8.2 1.600-.2 1.900-1l1.300-3.700c.3-.8-.1-1.700-.9-2.100l-5.600-2.700C15.200 5 13.800 6.100 12 6.100S8.800 5 8.300 3.200z"/><path d="m12 9.400 1.150 2.350 2.600.35-1.900 1.800.47 2.550L12 15.200l-2.320 1.250.47-2.550-1.900-1.800 2.600-.35z" style="fill:#b31f6c;stroke:none"/></svg>Skins</button>
         <button class="btn roxo" data-go="ranking" type="button"><svg class="i tro" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7H4.5v2.5A6 6 0 0 0 10 15.4M23 7h4.5v2.5a6 6 0 0 1-5.500 5.9" fill="none" stroke="#ffb514" stroke-width="3" stroke-linecap="round"/><path d="M8.500 3h15v8.500a7.500 7.500 0 0 1-15 0z" fill="#ffd23f"/><path d="M8.500 3h5v15.600a7.500 7.500 0 0 1-5-7.100z" fill="#fff0a0"/><path d="M14 18h4v5h-4z" fill="#f59b00"/><path d="M9.500 23h13a1.500 1.500 0 0 1 1.500 1.500V29H8v-4.500A1.500 1.500 0 0 1 9.500 23z" fill="#ff7a45"/><path d="m17.500 6.200 1.100 2.300 2.500.3-1.800 1.700.4 2.500-2.200-1.200-2.200 1.200.4-2.500-1.800-1.700 2.500-.3z" fill="#fff"/></svg>Ranking</button>
@@ -347,6 +349,25 @@
   </section>
 </main>
 
+<div class="yt-modal" id="ytModal" role="dialog" aria-modal="true" aria-labelledby="ytTitle" hidden>
+  <div class="yt-card">
+    <div class="yt-head">
+      <h2 class="outline" id="ytTitle">Músicas do YouTube</h2>
+      <button class="yt-close" id="ytClose" type="button" aria-label="Fechar">×</button>
+    </div>
+    <p class="yt-note">Pesquise um vídeo e toque em um resultado para reproduzir.</p>
+    <form class="yt-form" id="ytForm">
+      <label class="sr" for="ytQuery">Pesquise uma música</label>
+      <input class="field" id="ytQuery" type="search" placeholder="Ex.: nome da música" autocomplete="off" maxlength="100" required>
+      <button class="btn verde small" id="ytSearch" type="submit">Pesquisar</button>
+    </form>
+    <p class="yt-status" id="ytStatus" role="status" aria-live="polite"></p>
+    <div class="yt-player" id="ytPlayer" hidden></div>
+    <button class="btn red small yt-stop" id="ytStop" type="button" hidden>Parar música</button>
+    <ul class="yt-results" id="ytResults"></ul>
+  </div>
+</div>
+
 <div id="global" role="alert" hidden><span id="gFoto"></span><div><b id="gNome"></b><p id="gDiz"></p></div></div>
 <div id="reinicio" role="alert" hidden><b></b><span></span></div>
 
@@ -355,6 +376,7 @@
 
 <!-- código do jogo -->
 <script src="js/game.js"></script>
+<script src="js/youtube.js"></script>
 
 </body>
 </html>
