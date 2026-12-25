@@ -362,9 +362,19 @@
       <button class="btn verde small" id="ytSearch" type="submit">Pesquisar</button>
     </form>
     <p class="yt-status" id="ytStatus" role="status" aria-live="polite"></p>
-    <div class="yt-player" id="ytPlayer" hidden></div>
-    <button class="btn red small yt-stop" id="ytStop" type="button" hidden>Parar música</button>
     <ul class="yt-results" id="ytResults"></ul>
+  </div>
+</div>
+
+<div class="yt-dock" id="ytDock" hidden>
+  <div class="yt-dock-player" id="ytDockPlayer"></div>
+  <div class="yt-dock-info">
+    <b id="ytDockTitle">Música</b>
+    <div class="yt-dock-actions">
+      <button id="ytDockOpen" type="button">Trocar</button>
+      <button id="ytDockPause" type="button">Pausar</button>
+      <button id="ytDockStop" type="button">Parar</button>
+    </div>
   </div>
 </div>
 

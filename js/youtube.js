@@ -6,19 +6,53 @@
   if (!button || !modal) return;
 
   const form = $('ytForm'), input = $('ytQuery'), search = $('ytSearch');
-  const status = $('ytStatus'), results = $('ytResults'), player = $('ytPlayer'), stop = $('ytStop');
-  const closeButton = $('ytClose');
+  const status = $('ytStatus'), results = $('ytResults'), closeButton = $('ytClose');
+  const dock = $('ytDock'), dockPlayer = $('ytDockPlayer'), dockTitle = $('ytDockTitle');
+  const dockPause = $('ytDockPause'), dockStop = $('ytDockStop'), dockOpen = $('ytDockOpen');
   let lastFocus = null, controller = null, sequence = 0;
+  let player = null, current = null, apiPromise = null;
 
   function message(text, error = false) {
     status.textContent = text || '';
     status.classList.toggle('err', error);
   }
 
-  function stopPlayer() {
-    player.replaceChildren();
-    player.hidden = true;
-    stop.hidden = true;
+  function setPaused(value) {
+    if (dockPause) dockPause.textContent = value ? 'Retomar' : 'Pausar';
+  }
+
+  function clearPlayer() {
+    if (player) {
+      try { player.stopVideo(); } catch {}
+      try { player.destroy(); } catch {}
+    }
+    player = null;
+    current = null;
+    if (dockPlayer) dockPlayer.replaceChildren();
+    if (dock) dock.hidden = true;
+    if (dockTitle) dockTitle.textContent = '';
+    setPaused(false);
+  }
+
+  function loadYouTubeAPI() {
+    if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve();
+    if (apiPromise) return apiPromise;
+    apiPromise = new Promise((resolve, reject) => {
+      const previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof previous === 'function') previous();
+        resolve();
+      };
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => {
+        apiPromise = null;
+        reject(new Error('Não foi possível carregar o player do YouTube.'));
+      };
+      document.head.append(script);
+    });
+    return apiPromise;
   }
 
   function open() {
@@ -30,26 +64,53 @@
   function close() {
     if (controller) controller.abort();
     modal.hidden = true;
-    stopPlayer();
     results.replaceChildren();
     message('');
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
   }
 
-  function play(item) {
+  async function play(item) {
     if (!item || !/^[A-Za-z0-9_-]{11}$/.test(item.videoId)) return;
-    stopPlayer();
-    const frame = document.createElement('iframe');
-    frame.src = `https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&rel=0`;
-    frame.title = item.title || 'Vídeo do YouTube';
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-    frame.allowFullscreen = true;
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    player.append(frame);
-    player.hidden = false;
-    stop.hidden = false;
-    message(`Tocando: ${item.title}`);
-    player.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    close();
+    clearPlayer();
+    current = item;
+    dock.hidden = false;
+    dockTitle.textContent = item.title;
+    setPaused(false);
+    dockTitle.textContent = `Preparando: ${item.title}`;
+
+    try {
+      await loadYouTubeAPI();
+      if (current !== item) return;
+      dockPlayer.replaceChildren();
+      const target = document.createElement('div');
+      dockPlayer.append(target);
+      const instance = new window.YT.Player(target, {
+        videoId: item.videoId,
+        playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+        events: {
+          onReady: event => {
+            if (current !== item) return;
+            event.target.playVideo();
+            dockTitle.textContent = item.title;
+          },
+          onStateChange: event => {
+            if (current !== item) return;
+            setPaused(event.data === window.YT.PlayerState.PAUSED);
+          },
+          onError: () => {
+            if (current !== item) return;
+            dockTitle.textContent = 'Não foi possível reproduzir este vídeo.';
+          },
+        },
+      });
+      player = instance;
+    } catch (error) {
+      if (current !== item) return;
+      clearPlayer();
+      dock.hidden = false;
+      dockTitle.textContent = error?.message || 'Não foi possível carregar o player.';
+    }
   }
 
   function render(items) {
@@ -98,10 +159,9 @@
     }
     if (controller) controller.abort();
     controller = new AbortController();
-    const current = ++sequence;
+    const currentSearch = ++sequence;
     search.disabled = true;
     results.replaceChildren();
-    stopPlayer();
     message('Procurando no YouTube…');
 
     try {
@@ -110,22 +170,32 @@
         signal: controller.signal,
       });
       const data = await response.json().catch(() => ({}));
-      if (current !== sequence) return;
+      if (currentSearch !== sequence) return;
       if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar.');
       const items = Array.isArray(data.items) ? data.items.filter(item => item && typeof item.videoId === 'string' && typeof item.title === 'string') : [];
       render(items);
       message(items.length ? `${items.length} vídeo(s) encontrado(s). Toque em um para reproduzir.` : 'Nenhum vídeo encontrado.');
     } catch (error) {
-      if (current !== sequence || error?.name === 'AbortError') return;
+      if (currentSearch !== sequence || error?.name === 'AbortError') return;
       message(error?.message || 'Não foi possível pesquisar. Tente novamente.', true);
     } finally {
-      if (current === sequence) search.disabled = false;
+      if (currentSearch === sequence) search.disabled = false;
     }
   }
 
   button.addEventListener('click', open);
+  dockOpen.addEventListener('click', open);
   closeButton.addEventListener('click', close);
-  stop.addEventListener('click', () => { stopPlayer(); message('Música parada.'); });
+  dockStop.addEventListener('click', () => {
+    clearPlayer();
+    message('Música parada.');
+  });
+  dockPause.addEventListener('click', () => {
+    if (!player || !window.YT) return;
+    const state = player.getPlayerState();
+    if (state === window.YT.PlayerState.PAUSED) player.playVideo();
+    else player.pauseVideo();
+  });
   form.addEventListener('submit', searchYouTube);
   modal.addEventListener('click', event => { if (event.target === modal) close(); });
   modal.addEventListener('keydown', event => {
