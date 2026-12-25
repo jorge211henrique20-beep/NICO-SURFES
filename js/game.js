@@ -2336,6 +2336,17 @@ const mp = (() => {
 
   /* ---- recados que chegam para mim ---- */
   function ouveMeu(ev, p){
+    if (ev === 'titulo_desbloqueado'){
+      const id = Number(p && p.titulo_id), partida = Number(p && p.partida);
+      if (!conta || !p || p.ok !== true || p.jogador !== conta.id || p.titulo !== 'THE KILL OWNER' || !Number.isInteger(id) || id < 1 || typeof p.sala !== 'string' || !Number.isInteger(partida) || partida < 1) return;
+      const chave = `${p.sala}:${partida}`;
+      if (db.get('killOwnerAviso', '') === chave) return;
+      db.set('killOwnerAviso', chave);
+      poeTitulo(id, p.titulo);
+      aviso('Novo Titulo Desbloqueado');
+      atualizaConta().catch(() => {});
+      return;
+    }
     if (ev === 'mensagem') return mensagem.chega(p);
     if (ev === 'musica') return musicaGeral.chega(p);
     if (ev === 'assiste') return transmite(!!p.novo);
@@ -2551,8 +2562,26 @@ const mp = (() => {
       tLinha = Math.round(p.tt*100)/100; novaLinha(false);
     } finally { sorte = sorteAntes; tLinha = tLinhaAntes; cfg = cfgAntes; J.ritmo = ritmoAntes; modo = modoAntes; }
   }
-  function morri(){ const o = { t:'fim', n:partida.n, ms:Math.floor(J.t*1000), moedas:J.moedas, saiu:J.causa === 'saiu' }; if (!sala){ partida.res[partida.eu] = { ...o, fora:true }; partida.acabou = true; return; } if (sala.souHost) anota(partida.eu, o); else { partida.res[partida.eu] = { ...o, fora:true }; partida.meu = o; sala.link.manda(o); } }
-  function recebePlacar(m){ const p = partida; if (!p || m.n !== p.n) return; for (const g of p.gente){ const q = m.res[g.vaga]; if (!q) continue; if (q.fora && !(p.res[g.vaga] && p.res[g.vaga].fora) && g.vaga !== p.eu){ if (J.modo === 'jogo') aviso(q.saiu ? `${g.nome} saiu` : `${g.nome} caiu!`); } p.res[g.vaga] = q; if (p.outros[g.vaga]) p.outros[g.vaga].fora = true; } if (m.acabou) p.acabou = true; pintaHud(); if (!$('mpFim').hidden) pintaFimMp(); }
+  function morri(){
+    const o = { t:'fim', n:partida.n, ms:Math.floor(J.t*1000), moedas:J.moedas, saiu:J.causa === 'saiu' };
+    // Só a morte real do NICO OWNER vale o prêmio; sair da sala não conta.
+    if (sala && conta && conta.id === NICO_OWNER && !o.saiu && !partida.killOwnerRegistrada){
+      const s = sala, p = partida, outro = p.gente.find(g => g.id !== NICO_OWNER);
+      const outroMorto = outro && ((p.res[outro.vaga] && p.res[outro.vaga].fora) || (p.outros[outro.vaga] && p.outros[outro.vaga].fora));
+      if (p.gente.length === 2 && outro && !outroMorto){
+        const tenta = tentativa => {
+          if (sala !== s || partida !== p || p.killOwnerRegistrada) return;
+          rpc('kill_owner_morreu', { p_sala:s.id, p_partida:p.n }).then(r => {
+            if (r && r.ok && partida === p) p.killOwnerRegistrada = true;
+          }).catch(() => { if (tentativa < 5) setTimeout(() => tenta(tentativa+1), 500); });
+        };
+        tenta(0);
+      }
+    }
+    if (!sala){ partida.res[partida.eu] = { ...o, fora:true }; partida.acabou = true; return; }
+    if (sala.souHost) anota(partida.eu, o); else { partida.res[partida.eu] = { ...o, fora:true }; partida.meu = o; sala.link.manda(o); }
+  }
+  function recebePlacar(m){ const p = partida; if (!p || m.n !== p.n) return; for (const g of p.gente){ const q = m.res[g.vaga]; if (!q) continue; if (q.fora && !(p.res[g.vaga] && p.res[g.vaga].fora) && g.vaga !== p.eu){ if (J.modo === 'jogo' && !(p.gente.length === 2 && g.id === NICO_OWNER && !q.saiu)) aviso(q.saiu ? `${g.nome} saiu` : `${g.nome} caiu!`); } p.res[g.vaga] = q; if (p.outros[g.vaga]) p.outros[g.vaga].fora = true; } if (m.acabou) p.acabou = true; pintaHud(); if (!$('mpFim').hidden) pintaFimMp(); }
   const sumiu = () => { if (partida && J.modo === 'jogo') fim('saiu'); };
 
   /* ---- batida do servidor: TAXA vezes por segundo ---- */
