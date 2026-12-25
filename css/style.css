@@ -628,3 +628,4 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 #global.corre{top:calc(7.2rem + env(safe-area-inset-top));pointer-events:none}
 @media(max-height:480px){#global{padding:.7rem .9rem}#global p{font-size:1.1rem}#global.corre{top:.7rem;width:min(24rem,50%)}}
 @media(prefers-reduced-motion:reduce){#global{animation:none}}
+.musica-global-botao{position:fixed;z-index:950;left:0;right:0;bottom:calc(1rem + env(safe-area-inset-bottom));margin-inline:auto;width:max-content;max-width:calc(100% - 2rem);white-space:nowrap}

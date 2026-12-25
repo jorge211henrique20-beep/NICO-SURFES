@@ -1986,19 +1986,41 @@ const mensagem = (() => {
 
 // Música para todo mundo: o dono escolhe um MP3, ele sobe para o banco e toca no jogo de quem está online
 const musicaGeral = (() => {
-  const MAX = 15 * 1024 * 1024, arq = $('gMp3'), escolhe = $('gEscolhe'), toca = $('gToca'), nomeEl = $('gArq'), msg = $('gMusMsg');
+  const MAX = 15 * 1024 * 1024, arq = $('gMp3'), escolhe = $('gEscolhe'), toca = $('gToca'), nomeEl = $('gArq'), msg = $('gMusMsg'), botao = $('musicaGlobalBotao');
   let escolhido = null, aud = null, ultimo = null;
   const diz = (t, c) => { msg.hidden = !t; msg.className = c || 'ok'; msg.textContent = t || ''; };
-  function para(){ if (aud){ aud.onended = aud.onerror = null; aud.pause(); aud = null; } festa.on = false; }
+  function para(){
+    if (aud){ aud.onended = aud.onerror = null; aud.pause(); aud = null; }
+    if (botao) botao.hidden = true;
+    festa.on = false;
+  }
   function chega(p){
     if (!p || typeof p.arquivo !== 'string' || !/^g-\d+-[a-z0-9]+\.mp3$/.test(p.arquivo)) return;
-    if (p.id && p.id === ultimo) return; ultimo = p.id || null;
-    if (!som.ligado) return;
-    para(); const a = new Audio(`${BANCO}/storage/v1/object/public/musica/${p.arquivo}`); aud = a; a.volume = .9;
+    if (p.arquivo === ultimo) return;
+    ultimo = p.arquivo;
+    if (!som.ligado){ para(); return; }
+    para();
+    const a = new Audio(`${BANCO}/storage/v1/object/public/musica/${p.arquivo}`);
+    aud = a; a.volume = .9;
     const fim = () => { if (aud === a) para(); };
+    const erro = e => {
+      if (aud !== a) return;
+      if (e && e.name === 'NotAllowedError'){ if (botao) botao.hidden = false; return; }
+      fim();
+    };
+    const tocar = () => {
+      if (aud !== a) return;
+      let resultado;
+      try { resultado = a.play(); } catch (e){ erro(e); return; }
+      Promise.resolve(resultado).then(() => {
+        if (aud !== a) return;
+        if (botao) botao.hidden = true;
+        festa.t0 = performance.now(); festa.on = true;
+      }).catch(erro);
+    };
     a.onended = fim; a.onerror = fim;
-    festa.t0 = performance.now(); festa.on = true;
-    a.play().catch(fim);
+    if (botao) botao.onclick = () => { if (aud === a){ som.init(); tocar(); } };
+    tocar();
   }
   escolhe.onclick = () => arq.click();
   arq.addEventListener('change', () => {
@@ -2015,6 +2037,7 @@ const musicaGeral = (() => {
       const nome = `g-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp3`;
       await comConta(`/storage/v1/object/musica/${nome}`, { metodo:'POST', corpo:f, tipo:'audio/mpeg', ms:120000 });
       const n = await rpc('adm_musica', { p_arquivo:nome });
+      chega({ arquivo:nome });
       diz(n === 1 ? 'Tocando para 1 jogador online.' : `Tocando para ${n} jogadores online.`);
     } catch (x){ diz(falou(x), 'err'); }
     toca.textContent = 'Tocar para todos'; toca.disabled = !escolhido;
