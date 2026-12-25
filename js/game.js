@@ -51,6 +51,7 @@ const CODIGOS = {
 let codigos = db.get('codigos', {}); if (!codigos || typeof codigos !== 'object') codigos = {};   // { CODIGO: ligado? }
 let codVe = null;   // assistindo alguém: valem as roupas dessa pessoa
 const tem = c => (codVe || codigos)[c] === true, limpaCodigo = t => t.normalize('NFD').replace(/[^a-z0-9]/gi, '').toUpperCase();
+const NICO_OWNER = '1323e0f9-6370-468a-a28b-b8373436b26d';
 // modo: 'normal' (de boa: moeda dá para pegar, nada vai para o ranking), 'no' e 'yes' (valem ranking). vista: qual lista do ranking aparece, só 'no' ou 'yes'
 const listaDe = m => m === 'yes' ? 'yes' : 'no';
 let modo = db.get('modo', 'no'); if (modo !== 'normal') modo = listaDe(modo); let vista = listaDe(modo);
@@ -1552,7 +1553,7 @@ function jogar(){
   if (document.activeElement) document.activeElement.blur();
   const ritmoDificuldade = DIFICULDADES[dificuldade].ritmo;
   J.ritmo = partida ? 1 : clamp((Number(conta && conta.ritmo) || 1)*ritmoDificuldade, .5, 1.5);
-  Object.assign(J, { t:0, ceu:0, vel:cfg.velInicial*J.ritmo, pista:1, x:0, y:0, vy:0, noChao:true, rola:0, buffer:0, mergulho:false, bate:0, treme:0, marco:0, rec:false, morto:0, piso:0, alt:0, coiote:0, quer:0, querT:0, inclina:0, tun:0, barro:0, zona:'cidade', evitadas:0, moedas:0, serie:0, pegouT:-9, triz:0, combo:0, trizT:-9, trocaT:-9, trocaDe:-1, prancha:0, espera:0, resgate:false, inv:0, vida:tem('VIDAEXTRA') && !partida ? 1 : 0, treino:!partida && dificuldade !== 'normal', poder:!partida && Object.keys(CODIGOS).some(c => CODIGOS[c].poder && tem(c)) });
+  Object.assign(J, { t:0, ceu:0, vel:cfg.velInicial*J.ritmo, pista:1, x:0, y:0, vy:0, noChao:true, rola:0, buffer:0, mergulho:false, bate:0, treme:0, marco:0, rec:false, morto:0, piso:0, alt:0, coiote:0, quer:0, querT:0, inclina:0, tun:0, barro:0, zona:'cidade', evitadas:0, moedas:0, serie:0, pegouT:-9, triz:0, combo:0, trizT:-9, trocaT:-9, trocaDe:-1, prancha:0, espera:0, resgate:false, inv:0, vida:tem('VIDAEXTRA') && !partida ? 1 : 0, treino:!partida && dificuldade !== 'normal', poder:!partida && foraDoRanking() });
   ladoMenu(false); cam.p.set(.5, 2.3, 4); cam.a.set(0, 1.2, -4); cam.fov = 60;
   corpo.rotation.x = 0; heroi.position.z = 0; part.visible = false; J.s = 0; limpa(); G.prox = J.s + 48; povoa(false);
   relogio = 0; barra = -1; mostradas = -1; pintaPrancha(); $('hud').classList.toggle('yes', yes()); $('hud').classList.toggle('normal', normal()); placar(); brilhos.visible = false; bs.forEach(q => q.v = 0); $('best').className = ''; $('best').style.setProperty('--p','0%'); $('best').textContent = J.treino ? `Treino ${DIFICULDADES[dificuldade].nome}` : normal() ? 'Modo Normal' : J.poder ? 'Fora do ranking' : recorde ? `Recorde ${yes() ? num(recorde) : fmt(recorde)}` : 'Sua primeira corrida'; $('toast').classList.remove('on'); $('triz').classList.remove('on');
@@ -1599,7 +1600,7 @@ function mostraFim(){
   $('hud').hidden = true; $('fCausa').textContent = CAUSA[J.causa]; $('fTempo').textContent = sim ? num(J.moedas) : fmt(ms); $('fim').classList.toggle('yes', sim);
   $('fDist').textContent = Math.round(J.s).toLocaleString('pt-BR')+' m'; $('fMoedasT').textContent = sim ? 'Tempo' : normal() ? 'Moedas' : 'Moedas evitadas'; $('fMoedas').textContent = sim ? fmt(ms) : normal() ? num(J.moedas) : J.evitadas; $('fTriz').textContent = J.triz;
   const ini = novo && antes ? 'Novo recorde pessoal! ' : '';
-  $('sInfo').textContent = ''; if (J.treino) $('fInfo').textContent = `Treino ${DIFICULDADES[dificuldade].nome}: não entra no ranking.`; else if (normal()) $('fInfo').textContent = 'Modo Normal: não conta no ranking.'; else if (J.poder) $('fInfo').textContent = 'Corrida com código de poder não entra no ranking.'; else if (partida && partida.difere) $('sInfo').textContent = 'Esta corrida não entrou no ranking.'; else terminaCorrida(ms, sim ? J.moedas : 0, ini);
+  $('sInfo').textContent = ''; if (J.treino) $('fInfo').textContent = `Treino ${DIFICULDADES[dificuldade].nome}: não entra no ranking.`; else if (normal()) $('fInfo').textContent = 'Modo Normal: não conta no ranking.'; else if (J.poder) $('fInfo').textContent = 'Corrida com código de poder não entra no ranking.'; else if (partida && partida.difere) $('sInfo').textContent = 'Esta corrida não entrou no ranking.'; else { const c = corrida; if (c) c.salvando = terminaCorrida(ms, sim ? J.moedas : 0, ini); }
   mp.bate(); if (partida) return mp.mostra(); tela('fim'); if (teclado) $('fDeNovo').focus({ preventScroll:true });
 }
 const X = '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', SEMFOTO = '<svg class="i" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h2.500L9 4.500h6L16.500 7H19a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 3l18 18"/></svg>';
@@ -1657,7 +1658,7 @@ function ligaCodigo(c, on){
 function pintaCodigos(){
   const meus = Object.keys(CODIGOS).filter(c => c in codigos && CODIGOS[c].poder); $('cTit').textContent = 'Seus poderes'; $('cTit').hidden = !meus.length; $('cVazio').hidden = meus.length > 0;
   $('cLista').replaceChildren(...meus.map(c => { const d = CODIGOS[c], li = document.createElement('li'), t = document.createElement('div'), n = document.createElement('b'), p = document.createElement('span'), b = document.createElement('button');
-    n.textContent = d.nome; p.textContent = d.diz+(d.poder ? '. Não conta no ranking' : ''); t.append(n, p);
+    n.textContent = d.nome; p.textContent = d.diz+(d.poder ? (c === 'IMORTAL' && imortalOwner() ? '. Conta no ranking para Nico Owner' : '. Não conta no ranking') : ''); t.append(n, p);
     b.type = 'button'; b.className = 'btn small '+(tem(c) ? 'verde' : 'blue'); b.textContent = tem(c) ? 'Ligado' : 'Ligar'; b.setAttribute('aria-pressed', tem(c)); b.setAttribute('aria-label', d.nome); b.onclick = () => { ligaCodigo(c, !tem(c)); const x = $('cLista').children[meus.indexOf(c)]; if (teclado && x) x.querySelector('button').focus(); };
     li.append(t, b); return li; }));
 }
@@ -1862,7 +1863,7 @@ async function usaTitulo(t){
 function abreMeusTitulos(){ erroTit(); pintaMeusTitulos(); tela('meusTitulos'); if (conta && !mSalva) mChega = atualizaConta().then(() => { if (!mSalva) pintaMeusTitulos(); }, e => { if (!$('meusTitulos').hidden && !(conta && conta.titulos)) erroTit(falou(e)); }); }
 $('pForm').addEventListener('submit', e => { e.preventDefault(); tela('menu'); });
 $('pArq').addEventListener('change', () => {
-  const f = $('pArq').files[0]; $('pArq').value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image(), falha = () => { URL.revokeObjectURL(u); erroFoto('Não deu para abrir essa foto. Tente outra.'); };
+  const f = $('pArq').files[0]; $('pArq').value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image(), falha = () => { URL.revokeObjectURL(u); erroFoto('Não consegui ler essa imagem. Escolha JPG, PNG ou WEBP.'); };
   i.onerror = falha; i.onload = async () => { const w = i.naturalWidth, a = i.naturalHeight, q = Math.min(w, a); if (!q) return falha();   // corta em quadrado (um pouco para cima, onde fica o rosto) e reduz
     const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); x.fillStyle = fundoFoto; x.fillRect(0,0,192,192); x.imageSmoothingQuality = 'high'; x.drawImage(i, (w-q)/2, (a-q)*.35, q, q, 0, 0, 192, 192); URL.revokeObjectURL(u);
     const antes = [avatar, foto], pinta = () => pintaFotos($('conta').hidden ? $('pFotos') : $('kFotos')); erroFoto(); guardaRosto('foto', c.toDataURL('image/jpeg', .85)); pinta();
@@ -1873,9 +1874,15 @@ $('pArq').addEventListener('change', () => {
 // A chave abaixo é a pública: pode ficar no jogo. Quem protege os dados são as regras do banco (supabase/banco.sql).
 const BANCO = 'https://xtdvildlboveymtmnisn.supabase.co', CHAVEPUB = 'sb_publishable_3nnc_WAv-ql1ychpjrzAqw_1bTx5Bal';
 let sessao = db.get('sessao', null), conta = sessao ? db.get('conta', null) : null, semConta = OFFLINE, cfgNova = null, renovando = null, corrida = null;
+// Exceção deliberada: somente a conta NICO OWNER pode usar Imortal e ainda
+// entrar no ranking. Outros poderes continuam impedindo a corrida rankeada.
+const codesDaConta = () => conta && conta.codigos && typeof conta.codigos === 'object' ? conta.codigos : codigos;
+const temDaConta = c => codesDaConta()[c] === true;
+const imortalOwner = () => !!conta && conta.id === NICO_OWNER && temDaConta('IMORTAL') && !Object.keys(CODIGOS).some(c => c !== 'IMORTAL' && CODIGOS[c].poder && temDaConta(c));
+const foraDoRanking = () => Object.keys(CODIGOS).some(c => CODIGOS[c].poder && temDaConta(c)) && !imortalOwner();
 const urlFoto = (id, v) => `${BANCO}/storage/v1/object/public/fotos/${id}.jpg?v=${v}`;
 const falha = (status, codigo, msg) => Object.assign(new Error(msg || codigo || 'falha'), { status, codigo });
-function falou(e){ return !e || e.status === 0 ? 'Sem internet. Confira a conexão e tente de novo.' : e.status === 429 ? 'Muitas tentativas seguidas. Espere um pouco e tente de novo.' : e.status === 401 ? 'Entre na sua conta de novo.' : e.status === 403 ? 'Só a conta do dono do jogo pode fazer isso.' : 'Não deu certo agora. Tente de novo daqui a pouco.'; }
+function falou(e){ return !e || e.status === 0 ? 'Sem internet. Confira a conexão e tente de novo.' : e.status === 429 ? 'Muitas tentativas seguidas. Espere um pouco e tente de novo.' : e.status === 401 ? 'Entre na sua conta de novo.' : e.status === 403 ? 'Só a conta do dono do jogo pode fazer isso.' : e.status === 413 || e.codigo === 'foto_grande' ? 'A foto ficou grande demais. Escolha uma imagem menor.' : 'Não deu certo agora. Tente de novo daqui a pouco.'; }
 async function pede(caminho, { metodo = 'GET', corpo, tipo = 'application/json', cab = {}, token, ms } = {}){
   if (OFFLINE) throw falha(0, 'offline');
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000); let r, txt;
@@ -1902,24 +1909,70 @@ function aplicaConta(e){
 }
 async function atualizaConta(){ aplicaConta(await rpc('meu_estado')); }
 function esquece(){ sessao = conta = null; codigos = {}; recorde = 0; for (const k of ['sessao','conta','foto','fotoV']) db.set(k, null); for (const k of ['recorde','recordeYes','avatar']) db.set(k, 0); db.set('codigos', {}); db.set('fila', []); avatar = 0; foto = null; veste(); pintaPerfil(); }
-async function mudaRosto(a){ const v = a === 'foto' ? db.get('fotoV', null) || Date.now() : null; await comConta('/rest/v1/perfis?id=eq.'+conta.id, { metodo:'PATCH', corpo:a === 'foto' ? { foto:v } : { avatar:a, foto:null }, cab:{ Prefer:'return=minimal' } }); if (v) db.set('fotoV', v); if (conta){ conta.foto = v; if (a !== 'foto') conta.avatar = a; db.set('conta', conta); } }
-async function mandaFoto(){ const b = await (await fetch(foto)).blob(); await comConta(`/storage/v1/object/fotos/${conta.id}.jpg`, { metodo:'POST', corpo:b, tipo:'image/jpeg', cab:{ 'x-upsert':'true' } }); db.set('fotoV', Date.now()); }
+async function mudaRosto(a){
+  const v = a === 'foto' ? db.get('fotoV', null) || Date.now() : null;
+  await rpc('salva_rosto', { p_avatar:a === 'foto' ? null : a, p_foto:v });
+  if (v) db.set('fotoV', v);
+  if (conta){ conta.foto = v; if (a !== 'foto') conta.avatar = a; db.set('conta', conta); }
+}
+function blobDaFoto(f){
+  // A foto escolhida é um data URL do canvas. Converter localmente evita
+  // que o CSP bloqueie um fetch(data:...) durante o upload.
+  if (typeof f !== 'string' || !f.startsWith('data:')) return fetch(f).then(r => r.blob());
+  const virgula = f.indexOf(',');
+  if (virgula < 0) throw falha(400, 'foto_invalida', 'foto inválida');
+  const bin = atob(f.slice(virgula + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return Promise.resolve(new Blob([bytes], { type:'image/jpeg' }));
+}
+function carregarImagem(f){
+  return new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => err(falha(400, 'foto_invalida', 'imagem inválida')); i.src = f; });
+}
+async function comprimirFoto(f){
+  const i = await carregarImagem(f), w = i.naturalWidth, h = i.naturalHeight, q = Math.min(w, h);
+  if (!q) throw falha(400, 'foto_invalida', 'imagem vazia');
+  // O bucket aceita 100 KB: reduz qualidade e tamanho até caber.
+  for (const [lado, qualidade] of [[160,.78],[128,.68],[96,.58]]){
+    const c = document.createElement('canvas'); c.width = c.height = lado;
+    const x = c.getContext('2d'); if (!x) continue;
+    x.fillStyle = fundoFoto; x.fillRect(0, 0, lado, lado); x.imageSmoothingQuality = 'high';
+    x.drawImage(i, (w-q)/2, (h-q)*.35, q, q, 0, 0, lado, lado);
+    const b = c.toBlob ? await new Promise(ok => c.toBlob(ok, 'image/jpeg', qualidade)) : await blobDaFoto(c.toDataURL('image/jpeg', qualidade));
+    if (b && b.size <= 100000) return b;
+  }
+  throw falha(413, 'foto_grande', 'foto grande');
+}
+async function mandaFoto(){
+  let b = await blobDaFoto(foto);
+  if (b.size > 100000) b = await comprimirFoto(foto);
+  await comConta(`/storage/v1/object/fotos/${conta.id}.jpg`, { metodo:'POST', corpo:b, tipo:'image/jpeg', cab:{ 'x-upsert':'true' } });
+  db.set('fotoV', Date.now());
+}
 async function tiraFoto(id){ await rpc('adm_tira_foto', { p_jogador:id }); await comConta(`/storage/v1/object/fotos/${id}.jpg`, { metodo:'DELETE' }).catch(() => {}); }
-function salvaCodigos(){ if (!conta) return; conta.codigos = { ...codigos }; db.set('conta', conta); comConta('/rest/v1/guardados?jogador=eq.'+conta.id, { metodo:'PATCH', corpo:{ codigos }, cab:{ Prefer:'return=minimal' } }).catch(() => {}); }
+let salvandoCodigos = Promise.resolve();
+function salvaCodigos(){
+  if (!conta) return salvandoCodigos;
+  conta.codigos = { ...codigos }; db.set('conta', conta);
+  const snapshot = { ...codigos };
+  // Serializa as mudanças para a última escolha ser também a última gravada.
+  salvandoCodigos = salvandoCodigos.catch(() => {}).then(() => rpc('salva_codigos', { p_codigos:snapshot }));
+  salvandoCodigos.catch(() => {});   // a tela não fica com uma rejeição não tratada
+  return salvandoCodigos;
+}
 async function buscaRanking(m){
   const l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${m === 'yes' ? 'moedas.desc,' : ''}ms.desc&limit=${MAX_RANK}`);
   rankings[m] = l.map(o => ({ id:o.jogador, ms:o.ms, moedas:o.moedas, ...o.perfis, verificado: o.perfis && o.perfis.influenciador ? 'influenciador' : o.perfis && o.perfis.verificado, t:undefined, titulo:o.perfis && o.perfis.t ? o.perfis.t.texto : null })); db.set(CHAVE[m], rankings[m]);
 }
 
 // corrida: o banco marca a hora da largada e, no fim, confere se o tempo é possível
-function comecaCorrida(){ corrida = { modo, id:null }; if (!conta || normal() || J.poder || J.treino || (partida && partida.difere)) return; const c = corrida; c.pedido = rpc('comeca_corrida', { p_modo:modo }).then(id => c.id = id, () => null); }
+function comecaCorrida(){ corrida = { modo, id:null }; if (!conta || normal() || J.poder || J.treino || (partida && partida.difere)) return; const c = corrida, excecao = imortalOwner(); c.pedido = (async () => { try { await salvandoCodigos; } catch { return null; } return rpc(excecao ? 'comeca_corrida_imortal' : 'comeca_corrida', { p_modo:modo }); })().then(id => { c.id = id; return id; }, () => null); }
 async function manda(o){ const q = await rpc('salva_corrida', { p_id:o.id, p_ms:o.ms, p_moedas:o.moedas }); if (conta && q){ conta.corridas = q.corridas; conta.moedas_total = q.moedas_total; conta.moedas_livres = q.moedas_livres; db.set('conta', conta); pintaBolso(); if (!$('menu').hidden) pintaPerfil(); } return q; }
 async function terminaCorrida(ms, moedas, ini){
   const c = corrida, info = $(partida ? 'sInfo' : 'fInfo'), diz = t => { if (corrida === c) info.textContent = ini+t; };
   if (!conta) return diz('Sem conta, a corrida não vai para o ranking.');
-  diz('Salvando…'); await c.pedido; if (!c.id) return diz('Sem internet na largada: esta corrida não entrou no ranking.');
+  diz('Salvando…'); await c.pedido; if (!c.id){ c.salvamentoFalhou = true; return diz('Sem internet na largada: esta corrida não entrou no ranking.'); }
   try { const q = await manda({ id:c.id, ms, moedas }); diz(q.pos ? (q.novo ? `Você está em ${q.pos}º lugar no ranking!` : `Seu recorde continua em ${q.pos}º lugar no ranking.`) : 'Pegue moedas para entrar no ranking.'); esvaziaFila(); }
-  catch (e){ if (e.status === 0 || e.status >= 500 || e.status === 429){ db.set('fila', [...db.get('fila', []), { id:c.id, ms, moedas }].slice(-8)); diz('Sem internet. Eu mando o resultado quando ela voltar.'); } else diz('Esta corrida não pôde entrar no ranking.'); }
+  catch (e){ if (e.status === 0 || e.status >= 500 || e.status === 429 || e.status === 401){ db.set('fila', [...db.get('fila', []), { id:c.id, ms, moedas }].slice(-8)); diz('Sem internet. Eu mando o resultado quando ela voltar.'); } else { c.salvamentoFalhou = true; diz('Esta corrida não pôde entrar no ranking.'); } }
 }
 let esvaziando = false;
 async function esvaziaFila(){
@@ -2185,11 +2238,27 @@ const assiste = (() => {
 const reinicio = (() => {
   let base = null, indo = false; const caixa = $('reinicio'), feito = () => Number(db.get('reinicio', 0)) || 0;
   async function vai(n){
-    if (indo || !(n > feito())) return; indo = true; db.set('reinicio', n);   // guarda antes de recarregar: nunca reinicia duas vezes pelo mesmo aviso
+    if (indo || !(n > feito())) return; indo = true;
     const b = caixa.querySelector('b'), t = caixa.querySelector('span'); t.textContent = 'O jogo vai reiniciar para atualizar'; caixa.hidden = false;
     if (!document.hidden) for (let i = 10; i > 0; i--){ b.textContent = i; await new Promise(r => setTimeout(r, 1000)); if (document.hidden) break; }
-    // corrida no meio: vai para a fila e entra no ranking assim que o jogo voltar
-    const c = corrida; if (J.modo !== 'menu' && J.modo !== 'fim' && J.t > 0 && conta && c && c.id && !J.poder && !J.treino && !(partida && partida.difere)) db.set('fila', [...db.get('fila', []), { id:c.id, ms:Math.floor(J.t*1000), moedas:c.modo === 'yes' ? J.moedas : 0 }].slice(-8));
+    // Não recarregar no meio da corrida: esperar o resultado ser salvo evita perder a run.
+    const emCorrida = () => ['jogo','conta','pausa','queda'].includes(J.modo) || !!(partida && partida.vai && !partida.acabou);
+    while (emCorrida()){
+      t.textContent = 'Termine a corrida para não perder o resultado';
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    const c = corrida;
+    try {
+      if (c && c.pedido) await c.pedido;
+      if (c && c.pedido && !c.id && conta && !J.poder && !J.treino) throw new Error('corrida não iniciada');
+      if (c && c.salvando) await c.salvando;
+      if (c && c.salvamentoFalhou) throw new Error('resultado não salvo');
+      await salvandoCodigos;
+    } catch {
+      t.textContent = 'Não consegui salvar. Tente atualizar de novo.';
+      indo = false; return;
+    }
+    db.set('reinicio', n);   // marca somente depois de todos os salvamentos
     caixa.classList.add('vai'); t.textContent = 'Atualizando o jogo…'; await new Promise(r => setTimeout(r, 1200)); location.reload();
   }
   async function olha(){ if (indo) return; try { const l = await pede('/rest/v1/rpc/novidades', { metodo:'POST', corpo:{} }), n = l && Number(l.reinicio) || 0; if (l && l.mensagem) mensagem.chega(l.mensagem); if (base === null){ base = n; if (n > feito()) db.set('reinicio', n); } else if (n > base) vai(n); } catch {} }
