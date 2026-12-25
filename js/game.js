@@ -60,7 +60,7 @@ const CHAVE = { no:'topNo', yes:'topYes' }, rankings = { no:db.get('topNo', []),
 for (const m in rankings) if (!Array.isArray(rankings[m])) rankings[m] = [];
 const guarda = (m, l) => { rankings[m] = l; db.set(CHAVE[m], l); };
 const num = n => n.toLocaleString('pt-BR'), nMoedas = n => `${num(n)} ${n === 1 ? 'moeda' : 'moedas'}`;
-const MAX_RANK = 20;
+const MAX_RANK = { no:100, yes:20 };
 const fmt = ms => { const c = Math.floor(ms/10); return `${Math.floor(c/6000)}:${String(Math.floor(c/100)%60).padStart(2,'0')},${String(c%100).padStart(2,'0')}`; };
 
 /* ============ Som ============ */
@@ -1618,7 +1618,7 @@ function linhas(ol, apagar){
     return li; }));
 }
 let buscando = null;   // null, 'indo' ou 'erro'
-function pintaRanking(){ pintaModos(); $('rTit').textContent = vista === 'yes' ? '20 que pegaram mais moedas' : '20 melhores tempos'; linhas($('lista')); const v = $('vazio'), tem = rankings[vista].length > 0; v.hidden = tem && buscando !== 'erro';
+function pintaRanking(){ pintaModos(); $('rTit').textContent = vista === 'yes' ? '20 que pegaram mais moedas' : '100 melhores tempos'; linhas($('lista')); const v = $('vazio'), tem = rankings[vista].length > 0; v.hidden = tem && buscando !== 'erro';
   v.textContent = buscando === 'erro' ? (tem ? 'Sem internet: esta é a última lista que chegou.' : 'Sem internet. O ranking aparece quando ela voltar.') : buscando ? 'Carregando o ranking…' : `Ninguém ${vista === 'yes' ? 'pegou moeda' : 'marcou tempo'} ainda. O primeiro lugar está livre.`; }
 // botões No Coin / Yes Coin: no menu escolhem o modo; no ranking e no painel, só qual lista aparece
 function pintaModos(){ document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === (b.closest('#menu') ? modo : vista))); const m = document.querySelector('#menu .seg'); m.dataset.v = modo; }
@@ -1960,7 +1960,7 @@ function salvaCodigos(){
   return salvandoCodigos;
 }
 async function buscaRanking(m){
-  const l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${m === 'yes' ? 'moedas.desc,' : ''}ms.desc&limit=${MAX_RANK}`);
+  const l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${m === 'yes' ? 'moedas.desc,' : ''}ms.desc&limit=${MAX_RANK[m]}`);
   rankings[m] = l.map(o => ({ id:o.jogador, ms:o.ms, moedas:o.moedas, ...o.perfis, verificado: o.perfis && o.perfis.influenciador ? 'influenciador' : o.perfis && o.perfis.verificado, t:undefined, titulo:o.perfis && o.perfis.t ? o.perfis.t.texto : null })); db.set(CHAVE[m], rankings[m]);
 }
 
