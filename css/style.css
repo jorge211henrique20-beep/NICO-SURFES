@@ -59,6 +59,11 @@ svg.i{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:3;st
 .card>div{min-height:0;margin:4px;overflow-y:auto;padding:1.5rem;user-select:text;-webkit-user-select:text;scrollbar-color:var(--sun) transparent}
 .card h3{margin-bottom:1rem;font-family:var(--display);font-weight:400;font-size:2.1rem;letter-spacing:.02em;line-height:1.15;color:var(--sun);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;stroke-linejoin:round}
 .card h3.sub{font-size:1.5rem;margin:2rem 0 .75rem}
+#adm .adm-categorias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0 0 1rem}
+#adm .adm-categoria-btn{min-width:0;min-height:3rem;padding:.65rem .5rem;border:3px solid var(--ink);border-radius:.9rem;background:#142052;color:#fff;font:inherit;font-weight:900;line-height:1.15;text-align:center;cursor:pointer}
+#adm .adm-categoria-btn[aria-expanded=true]{background:var(--sun);color:var(--ink);box-shadow:inset 0 0 0 3px #fff6c4}
+#adm .adm-categoria-btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#adm .adm-categoria-btn:last-child{grid-column:1/-1}
 #adm .adm-categoria{margin:0 0 1rem;padding:1rem;border:2px solid rgb(95 127 221/.65);border-radius:1.25rem;background:rgb(13 22 64/.32)}
 #adm .adm-categoria:last-of-type{margin-bottom:0}
 #adm .adm-categoria h3.sub{margin-top:0}

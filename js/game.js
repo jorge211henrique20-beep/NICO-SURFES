@@ -1721,11 +1721,20 @@ function abreNatal(){
 // Só entra quem está na lista de donos do banco (privado.admins). O servidor confere de novo em cada mudança.
 let logado = false, salvaT = 0;
 function avisaAdm(t, erro){ const e = $('aSalvo'); e.hidden = !t; e.textContent = t || ''; e.className = erro ? 'err' : 'ok'; }
+let categoriaAdm = 'rankings';
+function abreCategoria(nome){
+  const botoes = [...document.querySelectorAll('#aPainel [data-categoria]')], botao = botoes.find(b => b.dataset.categoria === nome);
+  if (!botao) return;
+  categoriaAdm = nome;
+  botoes.forEach(b => { const aberta = b === botao; b.setAttribute('aria-expanded', aberta ? 'true' : 'false'); b.classList.toggle('aberta', aberta); });
+  document.querySelectorAll('#aPainel [data-categoria-painel]').forEach(p => { p.hidden = p.dataset.categoriaPainel !== nome; });
+}
+document.querySelectorAll('#aPainel [data-categoria]').forEach(b => b.addEventListener('click', () => abreCategoria(b.dataset.categoria)));
 async function abreAdm(){
   logado = false; $('aLogin').hidden = false; $('aPainel').hidden = true; avisaAdm(); $('aNota').textContent = sessao ? 'Conferindo a sua conta…' : 'Entre na conta do dono do jogo para abrir o painel.'; volta = J.modo === 'fim' || J.modo === 'pausa' ? J.modo : 'menu'; tela('adm'); if (!sessao) return;
   try { await atualizaConta(); if (cfgNova){ cfg = cfgNova; cfgNova = null; } } catch (e){ $('aNota').textContent = falou(e); return; }
   if ($('adm').hidden) return; if (!conta || !conta.admin){ $('aNota').textContent = 'Só a conta do dono do jogo abre este painel.'; return; }
-  logado = true; $('aLogin').hidden = true; $('aPainel').hidden = false; pintaAdm(); abreTitulos(); abreInfl(); $('aPainel').parentElement.scrollTop = 0;
+  logado = true; $('aLogin').hidden = true; $('aPainel').hidden = false; abreCategoria(categoriaAdm); pintaAdm(); abreTitulos(); abreInfl(); $('aPainel').parentElement.scrollTop = 0;
 }
 function salvaCfg(){ db.set('cfg', cfg); avisaAdm('Salvando…'); clearTimeout(salvaT); salvaT = setTimeout(async () => { try { await rpc('adm_ajustes', { p:cfg }); avisaAdm('Salvo para todos os jogadores.'); } catch (e){ avisaAdm(falou(e), true); } }, 500); }
 const SETS = [['velInicial','Velocidade inicial',10,24,1,v=>`${v} m/s`],['velMax','Velocidade máxima',24,44,1,v=>`${v} m/s`],['aceleracao','Aceleração',1,10,1,v=>`${v} de 10`],['moedas','Quantidade de moedas',1,10,1,v=>`${v} de 10`],['trensMoveis','Trens em movimento']];
