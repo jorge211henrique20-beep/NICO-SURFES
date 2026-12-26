@@ -642,3 +642,11 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 @media(max-height:480px){#global{padding:.7rem .9rem}#global p{font-size:1.1rem}#global.corre{top:.7rem;width:min(24rem,50%)}}
 @media(prefers-reduced-motion:reduce){#global{animation:none}}
 .musica-global-botao{position:fixed;z-index:950;left:0;right:0;bottom:calc(1rem + env(safe-area-inset-bottom));margin-inline:auto;width:max-content;max-width:calc(100% - 2rem);white-space:nowrap}
+
+/* Música: ícone de nota na barra superior, ao lado do megafone ou das configurações. */
+#menu .top-principais{display:flex;align-items:center;gap:.55rem;flex:none}
+.icon.musica{--luz:#fff0a0;--a:#ffd23f;--b:#e8940c;--lado:#8a5300}
+.icon.musica::before{display:none}
+.icon.musica .esc{width:2.25rem;height:2.25rem;overflow:visible}
+@media(max-width:760px),(orientation:portrait){#menu .top{align-items:flex-end}}
+@media(orientation:portrait){#menu .top #bMega{position:static;top:auto;right:auto}}

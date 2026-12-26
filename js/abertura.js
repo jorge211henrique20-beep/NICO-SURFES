@@ -5,7 +5,9 @@
     let dentro = false; try { const s = localStorage.getItem('erc.sessao'); dentro = !!s && s !== 'null'; } catch {}
     if (!dentro){ $('eLogo').append(document.querySelector('.logo')); $('menu').hidden = true; $('entrada').hidden = false; }
     const perfil = document.querySelector('#menu .perfil');   // só entra depois que o jogo escreveu o nome e a foto nele
-    { let m = 'no'; try { const g = JSON.parse(localStorage.getItem('erc.modo')); if (g === 'yes' || g === 'normal') m = g; } catch {} document.querySelector('#menu .seg').dataset.v = m; document.querySelector(`#menu [data-modo=${m}]`).setAttribute('aria-pressed', 'true'); }
+    // O modo é uma preferência da conta; não reabrir um cache local antigo.
+    document.querySelector('#menu .seg').dataset.v = 'no';
+    document.querySelector('#menu [data-modo=no]').setAttribute('aria-pressed', 'true');
     const dono = dentro ? document.querySelector('#menu .title') : $('eLogo'), logo = document.querySelector('.logo');
     const pecas = (dentro ? ['#menu .modo','#bJogar','#bMulti','#bYoutube','#bChat','#bSkins','#menu [data-go=ranking]','#menu [data-go=codigos]','#menu [data-go=espiar]','#menu .top [data-go=config]','#bSom','#bCheia','#bNoite','#menu .top .icon:not(#bMega,#bSom,#bCheia,#bNoite,[data-go=config])','#menu .perfil','#bolso','#bMega'] : ['#eCriar','#eEntrar','#eSem']).map(q => document.querySelector(q)).filter(Boolean);
     // a logo começa grande, no meio da tela, e depois vai para o lugar dela
