@@ -1614,7 +1614,7 @@ function linhas(ol, apagar){
   const deQuem = vista; ol.classList.toggle('yes', vista === 'yes'); ol.replaceChildren(...rankings[vista].map((r,i) => { const li = document.createElement('li'), a = (c,t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
     a('p', i+1); li.append(molduraDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r.verificado); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
     if (apagar){ const bt = (rotulo, icone, txt, faz) => { const b = document.createElement('button'); b.className = 'x'; b.type = 'button'; b.setAttribute('aria-label', rotulo); b.innerHTML = icone; confirma(b, txt, async () => { try { await faz(); await buscaRanking(deQuem); } catch (e){ avisaAdm(falou(e), true); } pintaListaAdm(); }); li.append(b); };
-      if (r.foto) bt(`Tirar a foto de ${r.nome}`, SEMFOTO, 'Tirar?', () => tiraFoto(r.id)); bt(`Apagar o resultado de ${r.nome}`, X, 'Apagar?', () => rpc('adm_apaga', { p_modo:deQuem, p_jogador:r.id })); }
+      bt(`Apagar o resultado de ${r.nome}`, X, 'Apagar?', () => rpc('adm_apaga', { p_modo:deQuem, p_jogador:r.id })); }
     return li; }));
 }
 let buscando = null;   // null, 'indo' ou 'erro'
@@ -1725,7 +1725,7 @@ async function abreAdm(){
   logado = false; $('aLogin').hidden = false; $('aPainel').hidden = true; avisaAdm(); $('aNota').textContent = sessao ? 'Conferindo a sua conta…' : 'Entre na conta do dono do jogo para abrir o painel.'; volta = J.modo === 'fim' || J.modo === 'pausa' ? J.modo : 'menu'; tela('adm'); if (!sessao) return;
   try { await atualizaConta(); if (cfgNova){ cfg = cfgNova; cfgNova = null; } } catch (e){ $('aNota').textContent = falou(e); return; }
   if ($('adm').hidden) return; if (!conta || !conta.admin){ $('aNota').textContent = 'Só a conta do dono do jogo abre este painel.'; return; }
-  logado = true; $('aLogin').hidden = true; $('aPainel').hidden = false; assiste.lista(); pintaAdm(); abreTitulos(); abreInfl(); $('aPainel').parentElement.scrollTop = 0;
+  logado = true; $('aLogin').hidden = true; $('aPainel').hidden = false; pintaAdm(); abreTitulos(); abreInfl(); $('aPainel').parentElement.scrollTop = 0;
 }
 function salvaCfg(){ db.set('cfg', cfg); avisaAdm('Salvando…'); clearTimeout(salvaT); salvaT = setTimeout(async () => { try { await rpc('adm_ajustes', { p:cfg }); avisaAdm('Salvo para todos os jogadores.'); } catch (e){ avisaAdm(falou(e), true); } }, 500); }
 const SETS = [['velInicial','Velocidade inicial',10,24,1,v=>`${v} m/s`],['velMax','Velocidade máxima',24,44,1,v=>`${v} m/s`],['aceleracao','Aceleração',1,10,1,v=>`${v} de 10`],['moedas','Quantidade de moedas',1,10,1,v=>`${v} de 10`],['trensMoveis','Trens em movimento']];
@@ -1736,9 +1736,8 @@ function pintaAdm(){
     else { i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; salvaCfg(); }; d.append(i); } return d; }));
   pintaListaAdm(); const v = vista; buscaRanking(v).then(() => { if (vista === v && !$('adm').hidden) pintaListaAdm(); }, e => avisaAdm(falou(e), true));
 }
-function pintaListaAdm(){ pintaModos(); linhas($('aLista'), true); $('aVazio').hidden = rankings[vista].length > 0; $('aLimpar').hidden = !rankings[vista].length; }
+function pintaListaAdm(){ pintaModos(); linhas($('aLista'), true); $('aVazio').hidden = rankings[vista].length > 0; }
 $('aPadrao').onclick = () => { cfg = { ...PADRAO }; salvaCfg(); pintaAdm(); };
-confirma($('aLimpar'), 'Toque de novo para apagar tudo', async () => { const v = vista; try { await rpc('adm_apaga', { p_modo:v }); await buscaRanking(v); } catch (e){ avisaAdm(falou(e), true); } pintaListaAdm(); });
 // títulos: o dono cria, toca em um e escolhe quem ganha. Cada jogador pode ter vários e usa um por vez (tela Títulos, no Perfil)
 let titulos = [], tSel = null, tBuscaN = 0, tEspera = 0;
 function avisaTit(t, erro){ const e = $('tMsg'); e.hidden = !t; e.textContent = t || ''; e.className = erro ? 'err' : 'ok'; }
@@ -2176,14 +2175,7 @@ function linhaEspia(j, de){
   info.append(topo, s); fala.append(info, bt); li.append(molduraDe(j), fala); return li;
 }
 const assiste = (() => {
-  const agora = () => performance.now(), LAG = 480, NOMES = { normal:'Modo Normal', no:'No Coin', yes:'Yes Coin' }; let rel = 0, gente = null, trinco = null;
-  /* ---- lista no painel ---- */
-  const lista = async () => { clearInterval(rel); rel = setInterval(() => { if ($('adm').hidden) clearInterval(rel); else if (!document.hidden) busca(); }, 6000); $('aGenteMsg').hidden = false; $('aGenteMsg').textContent = gente ? '' : 'Procurando jogadores…'; busca(); };
-  async function busca(){ try { gente = await rpc('mp_online') || []; pintaGente(); } catch (e){ $('aGenteMsg').textContent = falou(e); $('aGenteMsg').hidden = false; } }
-  function pintaGente(ul = $('aGente'), msg = $('aGenteMsg')){
-    const l = [...gente].sort((a,b) => b.correndo-a.correndo || a.nome.localeCompare(b.nome)); msg.textContent = 'Ninguém mais está com o jogo aberto agora.'; msg.hidden = l.length > 0;
-    ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), n = document.createElement('div'), b = document.createElement('span'), s = document.createElement('small'), bt = document.createElement('button'); n.className = 'n'; poeNome(b, j.nome, j.verificado); s.textContent = j.correndo ? 'Correndo agora' : 'Fora da corrida'; if (j.correndo) li.className = 'joga'; n.append(b, s);
-      bt.type = 'button'; bt.textContent = 'Assistir'; bt.setAttribute('aria-label', `Assistir ${j.nome}`); bt.onclick = () => comeca(j); li.append(molduraDe(j), n, bt); return li; })); }
+  const agora = () => performance.now(), LAG = 480, NOMES = { normal:'Modo Normal', no:'No Coin', yes:'Yes Coin' }; let gente = null, trinco = null;
   // Espiar: qualquer pessoa vê quem está jogando agora
   function pintaEspia(){
     const ul = $('espLista'), msg = $('espMsg');
@@ -2194,7 +2186,7 @@ const assiste = (() => {
   const diz = t => { const e = $('veDiz'); if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
   async function pede(novo){ const V = vendo; if (!V) return; if (novo){ if (agora()-V.pediu < 1500) return; V.pediu = agora(); } try { await rpc('adm_ve', { p_jogador:V.j.id, p_novo:novo }); V.erro = ''; } catch (e){ V.erro = falou(e); } }
   function comeca(j, de = 'adm'){
-    if (vendo || !conta) return; clearInterval(rel); irMenu(); corrida = null; tela(null); luzTela(true);
+    if (vendo || !conta) return; irMenu(); corrida = null; tela(null); luzTela(true);
     const V = vendo = { j, de, n:0, r:null, buf:[], pg:[], mapa:new Map(), tp:0, taxa:1, estado:'', m:'', modo:'', visto:0, desde:agora(), pediu:-1e9, fora:false, erro:'', pisca:0 };
     $('ve').hidden = false; $('veConta').hidden = true; $('veFoto').replaceChildren(molduraDe(j)); poeNome($('veNome'), j.nome, j.verificado); $('veModo').textContent = 'Ligando…'; diz(`Ligando com o jogo de ${j.nome}…`);
     const nome = V.nome = 'ver:'+j.id; mp.rede.entra(nome, (ev, p) => { if (vendo === V && ev === 'v') chega(V, p); }); mp.rede.pronto(nome).then(() => vendo === V && pede(true), e => { V.erro = falou(e); });
@@ -2231,7 +2223,7 @@ const assiste = (() => {
     varre(14); if (V.mapa.size > 900) for (const [id, e] of V.mapa) if (!itens.includes(e)) V.mapa.delete(id);
     J.ceu = ceuModo === 'dia' ? 0 : J.t; if (Math.abs(J.t-V.pisca) > .06 || muda){ V.pisca = J.t; $('veTempo').textContent = fmt(J.t*1000); $('veMoedas').textContent = num(J.moedas); } return true; }
   $('veFecha').onclick = para; document.addEventListener('visibilitychange', () => { if (vendo && !document.hidden){ luzTela(true); pede(false); } });
-  return { lista, comeca, passo, para, solta, abreEspiar };
+  return { comeca, passo, para, solta, abreEspiar };
 })();
 
 // Reiniciar para todos: o dono aumenta `ajustes.reinicio`; quem está com o jogo aberto vê o número subir e recarrega a página, já na versão nova
@@ -2265,7 +2257,7 @@ const reinicio = (() => {
   olha(); setInterval(() => { if (!document.hidden) olha(); }, 60000); addEventListener('online', olha); document.addEventListener('visibilitychange', () => { if (!document.hidden) olha(); });
   return { vai };
 })();
-{ const m = $('aReMsg'); confirma($('aReinicia'), 'Toque de novo para reiniciar', async () => { m.hidden = false; m.className = 'ok'; m.textContent = 'Reiniciando…'; try { const n = await rpc('adm_reinicia'); m.textContent = n === 1 ? 'Pronto. 1 jogador online vai reiniciar.' : `Pronto. ${n} jogadores online vão reiniciar.`; } catch (e){ m.className = 'err'; m.textContent = falou(e); } }); }
+{ const m = $('aReMsg'); confirma($('aReinicia'), 'Toque de novo para atualizar', async () => { m.hidden = false; m.className = 'ok'; m.textContent = 'Atualizando…'; try { const n = await rpc('adm_reinicia'); m.textContent = n === 1 ? 'Pronto. 1 jogador online vai reiniciar.' : `Pronto. ${n} jogadores online vão reiniciar.`; } catch (e){ m.className = 'err'; m.textContent = falou(e); } }); }
 
 /* ============ Multiplayer ============ */
 // O celular de quem cria a sala é o servidor (host). Cada um corre no próprio aparelho, com a mesma pista sorteada; o host junta a posição de todos

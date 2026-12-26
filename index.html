@@ -14,7 +14,7 @@
 <meta property="og:description" content="Corra com o Nico pelos trilhos: desvie dos trens, jogue de boa no modo Normal ou entre no ranking fugindo das moedas (No Coin) ou pegando todas (Yes Coin).">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2322357a%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2213%22%20fill%3D%22%23ffc62b%22%2F%3E%3Cpath%20d%3D%22M15.1%2024.6L11.8%2024.6L11.8%207.4L15.3%207.4L16.9%2015.6L16.9%207.4L20.2%207.4L20.2%2024.6L16.9%2024.6L15.1%2016%22%20fill%3D%22%23151a33%22%2F%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261224-1">
+<link rel="stylesheet" href="css/style.css?v=20261224-2">
 <link rel="stylesheet" href="css/fonts.css?v=20261224-1">
 <link rel="stylesheet" href="css/youtube.css?v=20261224-1">
 </head>
@@ -309,40 +309,44 @@
         <p class="note" id="aNota" role="status"></p>
       </div>
       <div id="aPainel" hidden>
-        <h3>Assistir</h3>
-        <p class="note" style="margin-bottom:1rem">Veja ao vivo a corrida de quem está com o jogo aberto.</p>
-        <ul class="gente" id="aGente"></ul>
-        <p class="note" id="aGenteMsg" role="status"></p>
-        <h3 class="sub">Corrida</h3>
-        <p class="note" style="margin-bottom:1rem">O que você mudar aqui vale para todos os jogadores.</p>
-        <div class="col" id="aSets"></div>
-        <button class="btn blue small" id="aPadrao" type="button" style="margin-top:1rem">Restaurar padrão</button>
         <p id="aSalvo" role="status" hidden></p>
-        <h3 class="sub">Reiniciar o jogo</h3>
-        <p class="note" style="margin-bottom:1rem">Reinicia o jogo de todo mundo em 10 segundos e coloca todos na versão nova. A corrida de quem está jogando para e fica salva.</p>
-        <button class="btn red small" id="aReinicia" type="button">Reiniciar para todos</button>
-        <p id="aReMsg" role="status" hidden style="margin-top:.8rem"></p>
-        <h3 class="sub">Títulos</h3>
-        <p class="note" style="margin-bottom:1rem">Escreva um título e crie. Depois toque nele e escolha quem vai ganhar.</p>
-        <form id="tForm"><input class="field" id="tTexto" maxlength="20" autocomplete="off" aria-label="Novo título" placeholder="Ex.: Rei dos Trilhos"><button class="btn verde small" type="submit">Criar</button></form>
-        <p id="tMsg" role="status" hidden style="margin-top:.8rem"></p>
-        <div class="chips" id="tChips" role="group" aria-label="Títulos criados"></div>
-        <div id="tDar" hidden>
-          <b id="tQual"></b>
-          <input class="field" id="tBusca" type="search" maxlength="16" autocomplete="off" aria-label="Procurar jogador" placeholder="Procurar jogador">
-          <ul id="tLista"></ul>
-          <button class="btn red small" id="tApaga" type="button" style="margin-top:1rem">Apagar este título</button>
-        </div>
-        <h3 class="sub">Selo de influencer</h3>
-        <p class="note" style="margin-bottom:1rem">Selo vermelho. Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.</p>
-        <input class="field" id="iBusca" type="search" maxlength="16" autocomplete="off" aria-label="Procurar jogador para o selo de influencer" placeholder="Procurar jogador">
-        <p id="iMsg" role="status" hidden style="margin-top:.8rem"></p>
-        <ul id="iLista"></ul>
-        <h3 class="sub">Ranking</h3>
-        <div class="seg" role="group" aria-label="Ranking de qual modo"><button type="button" class="no" data-modo="no" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc62b" stroke="#a86400" stroke-width="2"/><path d="m12 6.300 1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800-3.400 1.800.7-3.800-2.800-2.700 3.800-.5z" fill="#fff6c4" stroke="none"/><path d="M4 20 20 4" stroke="#151a33" stroke-width="6.500" stroke-linecap="round"/><path d="M4 20 20 4" stroke="#ff5430" stroke-width="3.200" stroke-linecap="round"/></svg>No Coin</button><button type="button" class="sim" data-modo="yes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc62b" stroke="#a86400" stroke-width="2"/><path d="m12 6.300 1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800-3.400 1.800.7-3.800-2.800-2.700 3.800-.5z" fill="#fff6c4" stroke="none"/></svg>Yes Coin</button></div>
-        <ol class="rank" id="aLista"></ol>
-        <p class="note" id="aVazio">Nenhum resultado salvo.</p>
-        <button class="btn red small" id="aLimpar" type="button" style="margin-top:1rem">Apagar ranking</button>
+        <section class="adm-categoria" aria-labelledby="admRankings">
+          <h3 class="sub" id="admRankings">Rankings</h3>
+          <div class="seg" role="group" aria-label="Ranking de qual modo"><button type="button" class="no" data-modo="no" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc62b" stroke="#a86400" stroke-width="2"/><path d="m12 6.300 1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800-3.400 1.800.7-3.800-2.800-2.700 3.800-.5z" fill="#fff6c4" stroke="none"/><path d="M4 20 20 4" stroke="#151a33" stroke-width="6.500" stroke-linecap="round"/><path d="M4 20 20 4" stroke="#ff5430" stroke-width="3.200" stroke-linecap="round"/></svg>No Coin</button><button type="button" class="sim" data-modo="yes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc62b" stroke="#a86400" stroke-width="2"/><path d="m12 6.300 1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800-3.400 1.800.7-3.800-2.800-2.700 3.800-.5z" fill="#fff6c4" stroke="none"/></svg>Yes Coin</button></div>
+          <ol class="rank" id="aLista"></ol>
+          <p class="note" id="aVazio">Nenhum resultado salvo.</p>
+        </section>
+        <section class="adm-categoria" aria-labelledby="admVerificados">
+          <h3 class="sub" id="admVerificados">Verificados</h3>
+          <p class="note" style="margin-bottom:1rem">Gerencie o selo de influencer. Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.</p>
+          <input class="field" id="iBusca" type="search" maxlength="16" autocomplete="off" aria-label="Procurar jogador para o selo de influencer" placeholder="Procurar jogador">
+          <p id="iMsg" role="status" hidden style="margin-top:.8rem"></p>
+          <ul id="iLista"></ul>
+        </section>
+        <section class="adm-categoria" aria-labelledby="admCorrida">
+          <h3 class="sub" id="admCorrida">Corrida</h3>
+          <p class="note" style="margin-bottom:1rem">O que você mudar aqui vale para todos os jogadores.</p>
+          <div class="col" id="aSets"></div>
+          <button class="btn blue small" id="aPadrao" type="button" style="margin-top:1rem">Restaurar padrão</button>
+        </section>
+        <section class="adm-categoria" aria-labelledby="admUpdat">
+          <h3 class="sub" id="admUpdat">Updat</h3>
+          <button class="btn blue small" id="aReinicia" type="button">Atualizar para todos</button>
+          <p id="aReMsg" role="status" hidden style="margin-top:.8rem"></p>
+        </section>
+        <section class="adm-categoria" aria-labelledby="admTitulos">
+          <h3 class="sub" id="admTitulos">Títulos</h3>
+          <p class="note" style="margin-bottom:1rem">Escreva um título e crie. Depois toque nele e escolha quem vai ganhar.</p>
+          <form id="tForm"><input class="field" id="tTexto" maxlength="20" autocomplete="off" aria-label="Novo título" placeholder="Ex.: Rei dos Trilhos"><button class="btn verde small" type="submit">Criar</button></form>
+          <p id="tMsg" role="status" hidden style="margin-top:.8rem"></p>
+          <div class="chips" id="tChips" role="group" aria-label="Títulos criados"></div>
+          <div id="tDar" hidden>
+            <b id="tQual"></b>
+            <input class="field" id="tBusca" type="search" maxlength="16" autocomplete="off" aria-label="Procurar jogador" placeholder="Procurar jogador">
+            <ul id="tLista"></ul>
+            <button class="btn red small" id="tApaga" type="button" style="margin-top:1rem">Apagar este título</button>
+          </div>
+        </section>
         <button class="btn blue wide" id="aSair" type="button" style="margin-top:2rem">Sair do painel</button>
       </div>
     </div></div></div>
@@ -387,7 +391,7 @@
 <script src="js/three.min.js?v=20261224-1"></script>
 
 <!-- código do jogo -->
-<script src="js/game.js?v=20261224-3"></script>
+<script src="js/game.js?v=20261224-4"></script>
 <script src="js/youtube.js?v=20261224-1"></script>
 
 </body>

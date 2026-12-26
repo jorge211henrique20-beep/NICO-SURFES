@@ -59,6 +59,10 @@ svg.i{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:3;st
 .card>div{min-height:0;margin:4px;overflow-y:auto;padding:1.5rem;user-select:text;-webkit-user-select:text;scrollbar-color:var(--sun) transparent}
 .card h3{margin-bottom:1rem;font-family:var(--display);font-weight:400;font-size:2.1rem;letter-spacing:.02em;line-height:1.15;color:var(--sun);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;stroke-linejoin:round}
 .card h3.sub{font-size:1.5rem;margin:2rem 0 .75rem}
+#adm .adm-categoria{margin:0 0 1rem;padding:1rem;border:2px solid rgb(95 127 221/.65);border-radius:1.25rem;background:rgb(13 22 64/.32)}
+#adm .adm-categoria:last-of-type{margin-bottom:0}
+#adm .adm-categoria h3.sub{margin-top:0}
+#adm #aSalvo{margin-bottom:1rem}
 form,.col{display:flex;flex-direction:column;gap:1.05rem}
 label{font-weight:800}
 .field{width:100%;padding:.9rem 1rem;border:3px solid var(--ink);border-radius:1rem;background:var(--paper);color:var(--ink);font-size:1.125rem;font-weight:800;box-shadow:0 0 0 4px var(--sun)}
@@ -336,7 +340,10 @@ ol.rank li{grid-template-columns:2.2rem 2.7rem minmax(0,1fr) auto;grid-auto-flow
 ol.rank .n{white-space:normal;overflow-wrap:anywhere;font-size:1.02rem;line-height:1.15}
 @media(max-width:480px){#ranking .card>div,#adm .card>div{padding-inline:.85rem}}
 ol.rank .foto{width:2.7rem;height:2.7rem;border-radius:.8rem}
-ol.rank .x{width:2.4rem;height:2.4rem}#aLista li{grid-template-columns:2.2rem 2.7rem minmax(0,1fr) auto auto;row-gap:.3rem}#aLista .p{grid-area:1/1}#aLista .foto{grid-area:1/2}#aLista .n{grid-area:1/3}#aLista .s{grid-area:1/4/auto/6}#aLista .x{grid-area:2/4}#aLista .x:last-child{grid-area:2/5}#aLista .x.certo{background:#fff}ol.rank .x.certo{width:auto;padding:0 .6rem;font-weight:900;font-size:.85rem;background:#ffd02e}
+ol.rank .x{width:2.4rem;height:2.4rem}
+#aLista li{grid-template-columns:2.2rem 2.7rem minmax(0,1fr) auto auto;grid-auto-flow:row;row-gap:0}
+#aLista .p{grid-area:1/1}#aLista .foto{grid-area:1/2}#aLista .n{grid-area:1/3}#aLista .s{grid-area:1/4}#aLista .x{grid-area:1/5}
+#aLista .x.certo{background:#fff}ol.rank .x.certo{width:auto;padding:0 .6rem;font-weight:900;font-size:.85rem;background:#ffd02e}
 .btn[aria-busy=true]{opacity:.75;pointer-events:none}
 @media(max-height:480px) and (orientation:landscape){.entra{max-width:40rem;display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1.4rem;align-items:center}#eLogo{grid-row:1/5}#eLogo .logo{width:min(16rem,62vh)}.entra .btn.big{min-height:3.8rem;font-size:1.8rem}.entra .btn:not(.big){min-height:3.3rem;font-size:1.35rem}}
 @media(max-width:380px){ol.rank li{grid-template-columns:2rem 2.4rem minmax(0,1fr) auto;gap:.4rem}ol.rank .foto{width:2.4rem;height:2.4rem}ol.rank .n{font-size:1rem}ol.rank .s{font-size:1.15rem}}
@@ -584,7 +591,8 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 .lista-espia .tit.on{color:#a9f58a}
 .lista-espia .tit.on::before{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.4em;border-radius:50%;background:#5fe03a}
 /* assistir um jogador (painel dos donos) */
-#aGente{margin-bottom:.4rem}.lista-espia{margin-bottom:.4rem}#aGente .joga small,.lista-espia .joga small{color:#a9f58a}#aGente .joga small::before,.lista-espia .joga small::before,#ve .alvoV i{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.4em;border-radius:50%;background:#5fe03a}
+.lista-espia{margin-bottom:.4rem}
+#ve .alvoV i{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.4em;border-radius:50%;background:#5fe03a}
 #ve{position:absolute;inset:0;z-index:12;pointer-events:none;padding:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1.2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;gap:.5rem .8rem;align-items:start}
 #ve[hidden]{display:none}
 #ve .alvoV{display:flex;align-items:center;gap:.7rem;justify-self:start;max-width:100%;padding:.45rem 1.1rem .5rem .5rem;border:4px solid var(--ink);border-radius:1.3rem;background:linear-gradient(#2d479f,#1d2f74);box-shadow:inset 0 0 0 3px #5f7fe6}
