@@ -38,6 +38,7 @@ try {
   }
 } catch {}
 let sessao = db.get('sessao', null), conta = null, contaAplicada = null;
+let naoPerturbe = false;   // preferência da conta: bloqueia convites, sem bloquear a sala ou o jogo
 // Uma versão muda ao trocar de conta; renovações de token mantêm a versão.
 let contaVersao = 0, consultaConta = 0;
 if (!sessao || typeof sessao.a !== 'string' || typeof sessao.r !== 'string' || !Number.isFinite(sessao.exp)) sessao = null;
@@ -797,6 +798,13 @@ const estrela = (() => { const f = new T.Shape(); for (let i=0;i<10;i++){ const 
 const torno = (pts, n = 20) => { const q = new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), n).rotateX(Math.PI/2).toNonIndexed(); q.computeVertexNormals(); return q; };
 const geoMoeda = junta([peca(torno([[0,-.045],[.37,-.045]]),'#ffd040'), peca(torno([[.37,.045],[0,.045]]),'#ffd040'), peca(torno([[.36,-.045],[.4,-.095],[.47,-.09],[.5,0],[.47,.09],[.4,.095],[.36,.045]]),'#ffeb9c'), peca(estrela,'#fffbe0')], { sombra:d => d > 1.2, longe:9, lim:1e9 });
 const geoMoeda2 = junta([peca(new T.CylinderGeometry(.5,.5,.17,10,1,true).rotateX(Math.PI/2),'#ffeb9c'), ...[-1,1].map(s => peca(new T.CylinderGeometry(.5,.5,.001,10).rotateX(Math.PI/2),'#ffd040',0,0,s*.085)), peca(new T.CylinderGeometry(.24,.24,.2,5).rotateX(Math.PI/2),'#fffbe0')]);
+// Cores em Float32: alguns drivers perdem attributes normalizados em 16 bits
+// no Matcap instanciado e o shader recebe preto. Mantém o dourado em qualquer GPU.
+for (const g of [geoMoeda,geoMoeda2]){
+  const a = g.attributes.color, c = new Float32Array(a.count*3);
+  for (let i=0;i<a.count;i++){ c[i*3]=a.getX(i); c[i*3+1]=a.getY(i); c[i*3+2]=a.getZ(i); }
+  g.setAttribute('color',new T.BufferAttribute(c,3));
+}
 // brilho metálico: a textura faz o papel do reflexo e "pisca" conforme a moeda gira
 const texOuro = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   let q = x.createLinearGradient(0,0,0,128); q.addColorStop(0,'#fff6cf'); q.addColorStop(.45,'#ffdf55'); q.addColorStop(.68,'#ffc02a'); q.addColorStop(1,'#d07a00'); x.fillStyle = q; x.fillRect(0,0,128,128);
@@ -1825,6 +1833,7 @@ function quadro(agora){
   if (J.modo === 'pausa' && !sujo) return;   // parado: nada muda, então não gasta bateria redesenhando
   if (J.modo !== 'pausa'){ quadroJogo(dt, seg); if (emite) emite.quadro(agora); }
   sujo = false; renderer.render(scene, camera);
+  const cargaEl = $('carga'); if (cargaEl) cargaEl.classList.add('fundo');   // a cena já entrou: tira o fundo azul do carregamento
 }
 let relogio = 0, barra = -1;   // o placar repinta 16 vezes por segundo, não a cada quadro
 // aplica as roupas dos códigos e pisca o Nico enquanto ele está protegido
@@ -1864,7 +1873,7 @@ const meuRecorde = () => {
 const podePontuar = () => !!conta && !!sessao && !normal() && !(partida && partida.difere);
 let recorde = meuRecorde(), volta = 'menu', contaId = 0;
 let teclado = false; addEventListener('keydown', () => teclado = true, true); addEventListener('pointerdown', () => teclado = false, true);
-function tela(n){ if (vitrine !== (n === 'skins')){ vitrine = n === 'skins'; giraT = 0; } document.documentElement.classList.remove('ja'); if (n === 'menu') pintaPerfil(); if (n === 'menu' || n === 'entrada'){ const l = document.querySelector('.logo'), d = n === 'menu' ? document.querySelector('#menu .title') : $('eLogo'); if (l.parentElement !== d) d.append(l); } TELAS.forEach(t => $(t).hidden = t !== n); if (n){ const s = $(n), f = s.querySelector('[autofocus]') || (n === 'menu' ? $('bJogar') : s.querySelector('.btn:not([data-back])') || s.querySelector('button')); if (f && teclado) f.focus({ preventScroll:true }); else if (document.activeElement) document.activeElement.blur(); } }
+function tela(n){ if (vitrine !== (n === 'skins')){ vitrine = n === 'skins'; giraT = 0; } document.documentElement.classList.remove('ja'); if (n === 'menu') pintaPerfil(); const l = document.querySelector('.logo'), d = n === 'menu' ? document.querySelector('#menu .title') : n === 'entrada' ? $('eLogo') : null; if (l && d && l.parentElement !== d) d.append(l); TELAS.forEach(t => $(t).hidden = t !== n); if (n){ const s = $(n), f = s.querySelector('[autofocus]') || (n === 'menu' ? $('bJogar') : s.querySelector('.btn:not([data-back])') || s.querySelector('button')); if (f && teclado) f.focus({ preventScroll:true }); else if (document.activeElement) document.activeElement.blur(); } }
 function quase(){ const e = $('triz'); e.textContent = J.combo > 1 ? `Por um triz! x${J.combo}` : 'Por um triz!'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); som.fx('triz', J.combo); if (vibrar && navigator.vibrate) navigator.vibrate(20); }
 const valor = () => yes() ? J.moedas : J.t*1000;   // o que conta para o recorde neste modo
 let mostradas = 0;
@@ -1901,7 +1910,7 @@ async function jogar(){
 // configurações: valem na hora e ficam salvas
 const cheia = () => document.fullscreenElement || document.webkitFullscreenElement;
 function pintaConfig(){
-  for (const [id, v] of [['sSom', som.ligado], ['sMusica', comMusica], ['sVibra', vibrar]]) $(id).setAttribute('aria-checked', v);
+  for (const [id, v] of [['sSom', som.ligado], ['sMusica', comMusica], ['sVibra', vibrar], ['sNaoPerturbe', naoPerturbe]]) $(id).setAttribute('aria-checked', v);
   document.querySelectorAll('[data-grafico]').forEach(b => b.setAttribute('aria-pressed', b.dataset.grafico === grafico));
   $('lVibra').hidden = !navigator.vibrate;
   $('bCheia').classList.toggle('ligada', !!cheia()); $('bCheia').setAttribute('aria-label', cheia() ? 'Sair da tela cheia' : 'Tela cheia');
@@ -1947,7 +1956,7 @@ function poeNome(el, nome, selo, umaLinha){ el.textContent = nome; if (!selo) re
   const v = document.createElement('span'), inf = selo === 'influenciador'; v.className = inf ? 'selo inf' : 'selo'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', inf ? 'Influenciador' : 'Conta verificada'); v.title = inf ? 'Influenciador' : 'Conta verificada'; v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>'; fim.append(v); }
 function linhas(ol, apagar, periodo = periodoRanking){
   const deQuem = vista; ol.classList.toggle('yes', vista === 'yes'); ol.replaceChildren(...rankings[periodo][vista].map((r,i) => { const li = document.createElement('li'), a = (c,t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
-    a('p', i+1); li.append(molduraDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r.verificado); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
+    a('p', i+1); li.append(fotoDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r.verificado); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
     if (apagar){ const bt = (rotulo, icone, txt, faz) => { const b = document.createElement('button'); b.className = 'x'; b.type = 'button'; b.setAttribute('aria-label', rotulo); b.innerHTML = icone; confirma(b, txt, async () => { try { await faz(); await buscaRanking(deQuem, 'geral'); } catch (e){ avisaAdm(falou(e), true); } pintaListaAdm(); }); li.append(b); };
       bt(`Apagar o resultado de ${r.nome}`, X, 'Apagar?', () => rpc('adm_apaga', { p_modo:deQuem, p_jogador:r.id })); }
     return li; }));
@@ -2103,7 +2112,7 @@ async function pintaJogadores(){
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('button'), meus = j.titulos_jogador || [], tem = meus.some(t => t.titulo === tSel), dele = titulos.find(t => t.id === j.titulo);
     n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.verificado); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc(tem ? 'adm_tira_titulo' : 'adm_da_titulo', { p_jogador:j.id, p_titulo:tSel }); avisaTit(tem ? `${j.nome} não tem mais esse título.` : `${j.nome} ganhou o título!${dele ? ' Agora pode escolher no Perfil, em Títulos.' : ''}`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaTit(falou(e), true); } await pintaJogadores(); b.disabled = false; };
-    li.append(molduraDe(j), d, b); return li; }));
+    li.append(fotoDe(j), d, b); return li; }));
 }
 $('tBusca').addEventListener('input', () => { clearTimeout(tEspera); tEspera = setTimeout(pintaJogadores, 300); });
 // selo de influencer (vermelho): o dono procura um jogador e dá ou tira. Sem busca, mostra quem já tem
@@ -2119,7 +2128,7 @@ async function pintaInfl(){
     n.className = 'n'; poeNome(n, j.nome, tem ? 'influenciador' : j.verificado); s.textContent = tem ? 'Tem o selo de influencer' : 'Sem selo de influencer'; d.append(n, s);
     b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o selo de influencer de' : 'Dar o selo de influencer para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc('adm_selo_influencer', { p_jogador:j.id, p_on:!tem }); avisaInfl(tem ? `${j.nome} não tem mais o selo.` : `${j.nome} ganhou o selo de influencer!`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaInfl(falou(e), true); } await pintaInfl(); b.disabled = false; };
-    li.append(molduraDe(j), d, b); return li; }));
+    li.append(fotoDe(j), d, b); return li; }));
 }
 $('iBusca').addEventListener('input', () => { clearTimeout(iEspera); iEspera = setTimeout(pintaInfl, 300); });
 $('tForm').addEventListener('submit', async e => { e.preventDefault(); const c = $('tTexto'), t = c.value.trim().replace(/\s+/g, ' '), b = $('tForm').querySelector('button'); if (b.disabled) return; if (t.length < 2) return avisaTit('Escreva o título primeiro.', true);
@@ -2140,7 +2149,7 @@ const AVATARES = [
 let avatar = 0, foto = null;
 const fundoFoto = '#22357a', meuRosto = () => avatar === 'foto' && foto ? { img:foto, fundo:fundoFoto } : AVATARES[avatar] || AVATARES[0];
 function poeRosto(i, a, reserva = AVATARES[0]){ i.onerror = () => { i.onerror = null; i.src = reserva.img; i.parentElement.style.setProperty('--fundo', reserva.fundo); }; if (i.getAttribute('src') !== a.img) i.src = a.img; i.parentElement.style.setProperty('--fundo', a.fundo); }
-function molduraDe(r){ const s = document.createElement('span'), i = new Image(), d = AVATARES[r.avatar] || AVATARES[0]; s.className = 'foto'; i.alt = ''; i.draggable = false; i.decoding = 'async'; s.append(i); poeRosto(i, r.foto ? { img:urlFoto(r.id, r.foto), fundo:fundoFoto } : d, d); return s; }
+function fotoDe(r){ const s = document.createElement('span'), i = new Image(), d = AVATARES[r.avatar] || AVATARES[0]; s.className = 'foto'; i.alt = ''; i.draggable = false; i.decoding = 'async'; s.append(i); poeRosto(i, r.foto ? { img:urlFoto(r.id, r.foto), fundo:fundoFoto } : d, d); return s; }
 // contador do menu: moedas livres (o total que a conta pegou menos o que já virou nota). Quando aumenta, o número sobe contando
 // notas: 100 moedas livres viram 1 nota. A troca é feita no servidor (troca_moedas), então o número vem de lá
 let notasTem = null, trocando = false;
@@ -2170,6 +2179,7 @@ function pintaBolso(){
   el.classList.remove('sobe'); void el.offsetWidth; el.classList.add('sobe'); const t0 = performance.now(), passo = t => { if (vez !== bolsoVez) return; const k = Math.min(1, Math.max(0, (t-t0)/900)); b.textContent = num(Math.round(de+(vai-de)*(1-(1-k)**3))); if (k < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
 }
 function pintaPerfil(){
+  $('pContaSeg').hidden = !(conta && sessao);
   $('bMega').hidden = !(conta && (conta.admin || conta.mensagem));
   pintaBolso();
   const nome = conta ? conta.nome : 'Jogador'; for (const k of ['pNome','pNomeG']) poeNome($(k), nome, conta && conta.verificado, k === 'pNome'); const tit = conta && conta.titulo; $('pRec').textContent = tit || (conta ? 'Sem título' : 'Sem conta'); $('pTit').textContent = tit || ''; $('pTit').hidden = !tit;
@@ -2192,7 +2202,7 @@ async function escolheRosto(a){
   const antes = avatar; erroFoto(); guardaRosto(a); if (!conta) return;
   try { await mudaRosto(a); } catch (e){ guardaRosto(antes); if (!$('perfil').hidden) pintaFotos($('pFotos')); erroFoto(e.codigo === '23514' ? 'O dono do jogo não deixa mais esta conta usar foto.' : falou(e)); }
 }
-function abrePerfil(){ erroFoto(); $('pErro').hidden = true; pintaPerfil(); pintaFotos($('pFotos')); tela('perfil'); }
+function abrePerfil(){ erroFoto(); $('pErro').hidden = true; pintaPerfil(); pintaFotos($('pFotos')); tela('perfil'); if (conta && sessao) carregaEmailPerfil(); }
 // títulos do jogador: toca em um para usar. A lista vem do banco toda vez que a tela abre
 let mChega = Promise.resolve(), mSalva = false;
 function erroTit(t){ $('mErro').textContent = t || ''; $('mErro').hidden = !t; }
@@ -2210,6 +2220,60 @@ async function usaTitulo(t){
 }
 function abreMeusTitulos(){ erroTit(); pintaMeusTitulos(); tela('meusTitulos'); if (conta && !mSalva) mChega = atualizaConta().then(() => { if (!mSalva) pintaMeusTitulos(); }, e => { if (!$('meusTitulos').hidden && !(conta && conta.titulos)) erroTit(falou(e)); }); }
 $('pForm').addEventListener('submit', e => { e.preventDefault(); tela('menu'); });
+// e-mail e senha: só no perfil, só com conta logada. A senha atual fica criptografada no banco e não pode ser mostrada;
+// o olho mostra apenas o que a pessoa digita nos campos de nova senha.
+function msgConta(erro, texto){
+  const e = $('pContaErro'), o = $('pContaOk');
+  e.textContent = erro || ''; e.hidden = !erro;
+  o.textContent = texto || ''; o.hidden = !texto;
+}
+async function carregaEmailPerfil(){
+  const dono = conta && conta.id; if (!dono || !sessao) return;
+  try {
+    const u = await comConta('/auth/v1/user');
+    if (!u || !conta || conta.id !== dono || $('perfil').hidden) return;
+    const mostrar = u.new_email || (u.email && !String(u.email).endsWith('@nicosurfes.invalid') ? u.email : '');
+    if (document.activeElement !== $('pEmail')) $('pEmail').value = mostrar || '';
+  } catch {}
+}
+$('pSalvaEmail').onclick = async () => {
+  const b = $('pSalvaEmail'); if (b.disabled) return;
+  msgConta();
+  if (!conta || !sessao) return msgConta('Entre na sua conta para salvar o e-mail.');
+  const em = $('pEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || em.endsWith('@nicosurfes.invalid')) return msgConta('Escreva um e-mail de verdade, que você consiga abrir.', $('pEmail'));
+  const dono = conta.id; b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const salvo = await rpc('troca_email_conta', { p_email:em });
+    if (!conta || conta.id !== dono) return;
+    $('pEmail').value = String(salvo || em).toLowerCase();
+    msgConta('', 'E-mail salvo. Se esquecer a senha, dá para recuperar por ele na tela de entrar.');
+  } catch (e) {
+    if (conta && conta.id === dono) msgConta(e.codigo === '23505' ? 'Esse e-mail já está em outra conta.' : e.message === 'email invalido' ? 'Escreva um e-mail válido.' : falou(e));
+  } finally { if (conta && conta.id === dono){ b.disabled = false; b.textContent = 'Salvar e-mail'; } }
+};
+function olhoPerfil(inp, btn, v){ inp.type = v ? 'text' : 'password'; btn.setAttribute('aria-pressed', v); btn.setAttribute('aria-label', v ? 'Esconder senha' : 'Mostrar senha'); }
+for (const [campo, botao] of [['pNovaSenha', 'pOlho1'], ['pConfirmaSenha', 'pOlho2']]) $(botao).onclick = () => olhoPerfil($(campo), $(botao), $(campo).type === 'password');
+$('pMudaSenha').onclick = async () => {
+  const b = $('pMudaSenha'); if (b.disabled) return;
+  msgConta();
+  if (!conta || !sessao) return msgConta('Entre na sua conta para mudar a senha.');
+  const n1 = $('pNovaSenha').value, n2 = $('pConfirmaSenha').value;
+  if (n1.length < 6) return msgConta('A nova senha precisa ter 6 letras ou números, ou mais.', $('pNovaSenha'));
+  if (n1 !== n2) return msgConta('As senhas não conferem.', $('pConfirmaSenha'));
+  const dono = conta.id; b.disabled = true; b.textContent = 'Mudando…';
+  try {
+    await comConta('/auth/v1/user', { metodo:'PUT', corpo:{ password:n1 } });
+    if (!conta || conta.id !== dono) return;
+    $('pNovaSenha').value = ''; $('pConfirmaSenha').value = '';
+    olhoPerfil($('pNovaSenha'), $('pOlho1'), false); olhoPerfil($('pConfirmaSenha'), $('pOlho2'), false);
+    msgConta('', 'Senha mudada. Use a nova senha na próxima vez que entrar.');
+  } catch (e) {
+    if (conta && conta.id === dono) msgConta(e.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : falou(e));
+  } finally { if (conta && conta.id === dono){ b.disabled = false; b.textContent = 'Mudar senha'; } }
+};
+for (const [campo, botao] of [['pEmail', 'pSalvaEmail'], ['pNovaSenha', 'pMudaSenha'], ['pConfirmaSenha', 'pMudaSenha']])
+  $(campo).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $(botao).click(); } });
 $('pArq').addEventListener('change', () => {
   const f = $('pArq').files[0]; $('pArq').value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image(), falha = () => { URL.revokeObjectURL(u); erroFoto('Não consegui ler essa imagem. Escolha JPG, PNG ou WEBP.'); };
   i.onerror = falha; i.onload = async () => { const w = i.naturalWidth, a = i.naturalHeight, q = Math.min(w, a); if (!q) return falha();   // corta em quadrado (um pouco para cima, onde fica o rosto) e reduz
@@ -2221,7 +2285,7 @@ $('pArq').addEventListener('change', () => {
 /* ============ Conta e banco de dados (Supabase) ============ */
 // A chave abaixo é a pública: pode ficar no jogo. Quem protege os dados são as regras do banco (supabase/banco.sql).
 const BANCO = 'https://xtdvildlboveymtmnisn.supabase.co', CHAVEPUB = 'sb_publishable_3nnc_WAv-ql1ychpjrzAqw_1bTx5Bal';
-let cfgNova = null, renovando = null, corrida = null;
+let cfgNova = null, renovando = null, corrida = null, recuperouSenha = false;
 const urlFoto = (id, v) => `${BANCO}/storage/v1/object/public/fotos/${id}.jpg?v=${v}`;
 const falha = (status, codigo, msg) => Object.assign(new Error(msg || codigo || 'falha'), { status, codigo });
 function falou(e){ return !e || e.status === 0 ? 'Sem internet. Confira a conexão e tente de novo.' : e.status === 429 ? 'Muitas tentativas seguidas. Espere um pouco e tente de novo.' : e.status === 401 ? 'Entre na sua conta de novo.' : e.status === 403 ? 'Só a conta do dono do jogo pode fazer isso.' : e.status === 413 || e.codigo === 'foto_grande' ? 'A foto ficou grande demais. Escolha uma imagem menor.' : 'Não deu certo agora. Tente de novo daqui a pouco.'; }
@@ -2240,7 +2304,7 @@ function guardaSessao(j, renovacao = false){
   if (!renovacao){
     // Login/signup é uma troca de sessão; não deixar saves da conta anterior
     // serem executados com o token novo.
-    contaVersao++; conta = contaAplicada = null; codigos = {}; recorde = 0;
+    contaVersao++; conta = contaAplicada = null; codigos = {}; recorde = 0; naoPerturbe = false;
   }
   sessao = { a:j.access_token, r:j.refresh_token, exp:Date.now()+expira*1000 };
   db.set('sessao', sessao);
@@ -2294,6 +2358,7 @@ function salvaPreferencias(){
   return salvandoPreferencias;
 }
 function redefinePreferencias(){
+  naoPerturbe = false;
   modo = 'no'; vista = 'no'; periodoRanking = 'geral';
   comMusica = true; vibrar = true; grafico = 'auto'; ceuModo = 'auto';
   som.definir(true);
@@ -2318,6 +2383,7 @@ function aplicaConta(e){
   if (trocou && contaAplicada !== null) contaVersao++;
   if (trocou) redefinePreferencias();
   conta = e; contaAplicada = e.id;
+  naoPerturbe = e.nao_perturbe === true;
   codigos = {};
   for (const c in e.codigos || {}) if (Object.hasOwn(CODIGOS, c) && c !== 'IMORTAL' && c !== 'VIDAEXTRA') codigos[c] = e.codigos[c] === true;
   veste(); daNatal(); aplicaPreferencias(e.preferencias, trocou);
@@ -2455,12 +2521,38 @@ const chaveNome = t => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, ''
 function diz(t){ $('eMsg').textContent = t || ''; $('eMsg').hidden = !t; }
 function erroConta(t, campo){ $('kErro').textContent = t || ''; $('kErro').hidden = !t; if (t && campo) campo.focus(); }
 function abreConta(criar){
-  criando = criar; erroConta(); $('kTit').textContent = $('kIr').textContent = criar ? 'Criar conta' : 'Entrar'; $('kFoto').hidden = $('kAviso').hidden = !criar; $('kTroca').textContent = criar ? 'Já tenho conta' : 'Ainda não tenho conta'; $('kSenha').autocomplete = criar ? 'new-password' : 'current-password'; $('kSenha').placeholder = criar ? '6 letras ou números, ou mais' : 'Sua senha';
+  criando = criar; erroConta(); $('kMsg').hidden = true; $('kEsqueci').hidden = criar; $('kTit').textContent = $('kIr').textContent = criar ? 'Criar conta' : 'Entrar'; $('kFoto').hidden = $('kAviso').hidden = !criar; $('kTroca').textContent = criar ? 'Já tenho conta' : 'Ainda não tenho conta'; $('kSenha').autocomplete = criar ? 'new-password' : 'current-password'; $('kSenha').placeholder = criar ? '6 letras ou números, ou mais' : 'Sua senha';
   $('kSenha').value = ''; olho(false); if (criar) pintaFotos($('kFotos')); if ($('conta').hidden) tela('conta'); $('conta').querySelector('.card>div').scrollTop = 0; if (matchMedia('(hover:hover)').matches) $('kNome').focus({ preventScroll:true });
 }
 function olho(v){ $('kSenha').type = v ? 'text' : 'password'; $('kOlho').setAttribute('aria-pressed', v); $('kOlho').setAttribute('aria-label', v ? 'Esconder senha' : 'Mostrar senha'); }
 $('kOlho').onclick = () => olho($('kSenha').type === 'password'); $('eCriar').onclick = () => abreConta(true); $('eEntrar').onclick = () => abreConta(false); $('kTroca').onclick = () => abreConta(!criando); $('kVolta').onclick = () => tela('entrada');
 $('pSair').onclick = async () => { const s = sessao; if (s) pede('/auth/v1/logout?scope=local', { metodo:'POST', token:s.a }).catch(() => {}); esquece(); diz(); tela('entrada'); };
+// entrar/recuperar pode ser com o nome (acha o e-mail atual da conta) ou direto com o e-mail
+async function emailDeLogin(id){
+  const t = String(id || '').trim();
+  if (t.includes('@')) return t.toLowerCase();
+  try {
+    const r = await pede('/rest/v1/rpc/email_por_nome', { metodo:'POST', corpo:{ p_nome:t } });
+    if (typeof r === 'string' && r.includes('@')) return r.toLowerCase();
+  } catch {}
+  return (chaveNome(t) || 'x') + '@nicosurfes.invalid';
+}
+$('kEsqueci').onclick = async () => {
+  if (criando) return;
+  const b = $('kEsqueci'); if (b.disabled) return;
+  erroConta(); $('kMsg').hidden = true;
+  const id = $('kNome').value.trim();
+  if (!id) return erroConta('Escreva seu nome ou e-mail para recuperar a senha.', $('kNome'));
+  b.disabled = true; b.textContent = 'Mandando…';
+  try {
+    const email = await emailDeLogin(id);
+    if (email.endsWith('@nicosurfes.invalid')) return erroConta('Esta conta ainda não tem e-mail salvo. Entre na conta e salve seu e-mail no perfil.');
+    await pede('/auth/v1/recover', { metodo:'POST', corpo:{ email, redirect_to: location.origin + location.pathname } });
+    const m = $('kMsg'); m.textContent = 'Enviamos um link para o seu e-mail. Abra o link e troque a senha no perfil.'; m.hidden = false;
+  } catch (e) {
+    erroConta(e.status === 0 ? 'Sem internet. Confira a conexão e tente de novo.' : 'Não deu para mandar agora. Confira o nome ou e-mail e tente de novo.');
+  } finally { b.disabled = false; b.textContent = 'Esqueci minha senha'; }
+};
 $('kForm').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('kIr'); if (b.getAttribute('aria-busy') === 'true') return; erroConta();
   const nome = $('kNome').value.trim().replace(/\s+/g, ' '), senha = $('kSenha').value, chave = chaveNome(nome);
@@ -2468,18 +2560,30 @@ $('kForm').addEventListener('submit', async e => {
   if (criando && (nome.length < 3 || chave.length < 3)) return erroConta('O nome precisa ter pelo menos 3 letras.', $('kNome'));
   if (criando && !/^[\p{L}\p{N} ._-]+$/u.test(nome)) return erroConta('No nome, use só letras, números e espaço.', $('kNome'));
   if (senha.length < (criando ? 6 : 1)) return erroConta(criando ? 'A senha precisa ter 6 letras ou números, ou mais.' : 'Escreva a sua senha.', $('kSenha'));
-  b.setAttribute('aria-busy', 'true'); b.textContent = criando ? 'Criando…' : 'Entrando…'; const email = (chave || 'x')+'@nicosurfes.invalid', nova = criando, rosto = avatar, minha = foto, cods = { ...codigos };
+  b.setAttribute('aria-busy', 'true'); b.textContent = criando ? 'Criando…' : 'Entrando…'; let email = (chave || 'x')+'@nicosurfes.invalid'; const nova = criando, rosto = avatar, minha = foto, cods = { ...codigos };
   try {
+    if (!nova) email = await emailDeLogin(nome);   // nome ou e-mail: usa o e-mail atual da conta
     if (nova) guardaSessao(await pede('/auth/v1/signup', { metodo:'POST', corpo:{ email, password:senha, data:{ nome, avatar:rosto === 'foto' ? 0 : rosto } } })); else guardaSessao(await pede('/auth/v1/token?grant_type=password', { metodo:'POST', corpo:{ email, password:senha } }));
     db.set('fotoV', null); foto = null; await atualizaConta();
     if (nova){ if (Object.keys(cods).length){ codigos = cods; veste(); salvaCodigos(); }   // os códigos que já estavam neste aparelho vão junto
       if (rosto === 'foto' && minha){ guardaRosto('foto', minha); try { await mandaFoto(); await mudaRosto('foto'); } catch { guardaRosto(0, null); aviso('A foto não foi enviada'); } } }
     $('kSenha').value = ''; $('kNome').value = ''; tela('menu'); som.fx('marca');
-  } catch (x){ if (sessao && !conta) esqueceSo(); erroConta(x.codigo === 'user_already_exists' ? 'Esse nome já tem dono. Escolha outro, ou toque em "Já tenho conta".' : x.codigo === 'invalid_credentials' ? 'Nome ou senha errados.' : x.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : /nome invalido/.test(x.message) ? 'Esse nome não pode. Escolha outro.' : falou(x)); }
+  } catch (x){ if (sessao && !conta) esqueceSo(); erroConta(x.codigo === 'user_already_exists' ? 'Esse nome já tem dono. Escolha outro, ou toque em "Já tenho conta".' : x.codigo === 'invalid_credentials' ? 'Nome/e-mail ou senha errados.' : x.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : /nome invalido/.test(x.message) ? 'Esse nome não pode. Escolha outro.' : falou(x)); }
   finally { b.removeAttribute('aria-busy'); b.textContent = criando ? 'Criar conta' : 'Entrar'; }
 });
 function esqueceSo(){ esquece(); }
 async function ligaBanco(){
+  try {   // volta do link de recuperação do e-mail: já entra logado e troca a senha no perfil
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (h.get('access_token') && h.get('refresh_token')){
+      guardaSessao({ access_token:h.get('access_token'), refresh_token:h.get('refresh_token'), expires_in:Number(h.get('expires_in') || 3600) });
+      recuperouSenha = h.get('type') === 'recovery';
+      history.replaceState(null, '', location.pathname + location.search);
+    } else if (h.get('error_description')){
+      history.replaceState(null, '', location.pathname + location.search);
+      diz('O link do e-mail venceu ou não vale mais. Na tela de entrar, use “Esqueci minha senha” de novo.');
+    }
+  } catch {}
   try {
     const l = await pede('/rest/v1/ajustes?select=dados&id=eq.1');
     if (l && l[0]){
@@ -2493,7 +2597,7 @@ async function ligaBanco(){
   try {
     await atualizaConta();
     if (!conta) throw falha(401, 'sem perfil');
-    if (!$('perfil').hidden) pintaFotos($('pFotos'));
+    if (!recuperouSenha && !$('perfil').hidden) pintaFotos($('pFotos'));   // vindo do link do e-mail, o perfil abre no arranque, depois do irMenu
   } catch (e) {
     if (e.status === 401) esquece();
     if (!conta && J.modo === 'menu'){ tela('entrada'); diz(e.status === 401 ? 'Sua entrada venceu. Entre de novo.' : falou(e)); }
@@ -2507,7 +2611,7 @@ const mensagem = (() => {
   function chega(m){ const id = Number(m && m.id) || 0; if (!id || !m.de || typeof m.texto !== 'string' || id <= (Number(db.get('mensagem', 0)) || 0)) return; db.set('mensagem', id); fila.push(m); if (!vez) mostra(); }
   async function mostra(){
     vez = true; let m; while ((m = fila.shift())){
-      $('gFoto').replaceChildren(molduraDe(m.de)); poeNome($('gNome'), String(m.de.nome), m.de.verificado); $('gDiz').textContent = m.texto; caixa.hidden = false; som.fx('marca');
+      $('gFoto').replaceChildren(fotoDe(m.de)); poeNome($('gNome'), String(m.de.nome), m.de.verificado); $('gDiz').textContent = m.texto; caixa.hidden = false; som.fx('marca');
       const acerta = () => caixa.classList.toggle('corre', J.modo === 'jogo' || J.modo === 'conta'); acerta(); const t = setInterval(acerta, 200);
       await new Promise(ok => { some = ok; setTimeout(ok, 6000+m.texto.length*35); }); clearInterval(t); caixa.hidden = true; await new Promise(ok => setTimeout(ok, 250)); }
     vez = false; }
@@ -2600,7 +2704,7 @@ const chat = (() => {
     if (!meu){ b.className = 'marca'; b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Marcar ${m.de.nome} no chat`); const usa = e => { e.stopPropagation(); e.preventDefault(); marca(m.de.nome); }; b.onclick = usa; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') usa(e); };
       if (menciona(m.texto, conta && conta.nome)){ li.classList.add('citado'); const c = document.createElement('small'); c.className = 'citou'; c.textContent = 'Te marcou'; topo.insertBefore(c, h); } }
     if (m.de.titulo){ const t = document.createElement('small'); t.className = 'tit'; t.textContent = m.de.titulo; f.append(t); }
-    p.textContent = m.texto; f.append(p); li.append(molduraDe(m.de), f);
+    p.textContent = m.texto; f.append(p); li.append(fotoDe(m.de), f);
     if (meu || chefe){ f.classList.add('mexe'); f.tabIndex = 0; f.setAttribute('role', 'button'); const abre = () => { abertaEm = abertaEm === m.id ? 0 : m.id; pinta(); }; f.onclick = e => { if (!e.target.closest('.acoes') && !String(getSelection())) abre(); }; f.onkeydown = e => { if (e.target === f && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); abre(); } }; }
     if (abertaEm === m.id && (meu || chefe)){ const a = document.createElement('div'); a.className = 'acoes'; const bt = (txt, faz, c) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; if (c) x.className = c; x.onclick = async () => { x.disabled = true; erro(); try { await faz(); abertaEm = 0; } catch (e){ erro(e.message === 'e dono' ? 'Não dá para silenciar um dono.' : falou(e)); } pinta(); }; a.append(x); };
       bt('Apagar', async () => { await rpc('chat_apaga', { p_id:m.id }); tira(m.id); }); if (chefe && !meu){ const c = calados.has(m.de.id); bt(c ? 'Deixar falar' : 'Silenciar por 1 dia', async () => { await rpc('adm_cala', { p_jogador:m.de.id, p_cala:!c }); if (c) calados.delete(m.de.id); else calados.add(m.de.id); }, 'cala'); } f.append(a); }
@@ -2657,7 +2761,7 @@ function linhaEspia(j, de){
   fala.className = 'fala'; info.className = 'info'; topo.className = 'topo'; poeNome(n, j.nome, j.verificado); topo.append(n);
   const vivo = de === 'mp' || !!j.correndo; s.className = vivo ? 'tit on' : 'tit'; s.textContent = de === 'mp' ? 'Ainda correndo' : j.correndo ? 'Correndo agora' : 'Fora da corrida';
   bt.className = 'btn small laranja'; bt.type = 'button'; bt.textContent = 'Spectar'; bt.setAttribute('aria-label', `Spectar ${j.nome}`); bt.onclick = () => assiste.comeca(j, de);
-  info.append(topo, s); fala.append(info, bt); li.append(molduraDe(j), fala); return li;
+  info.append(topo, s); fala.append(info, bt); li.append(fotoDe(j), fala); return li;
 }
 const assiste = (() => {
   const agora = () => performance.now(), LAG = 480, NOMES = { normal:'Modo Normal', no:'No Coin', yes:'Yes Coin' }; let gente = null, trinco = null;
@@ -2673,7 +2777,7 @@ const assiste = (() => {
   function comeca(j, de = 'adm'){
     if (vendo || !conta) return; irMenu(); corrida = null; tela(null); luzTela(true);
     const V = vendo = { j, de, n:0, r:null, buf:[], pg:[], mapa:new Map(), tp:0, taxa:1, estado:'', m:'', modo:'', visto:0, desde:agora(), pediu:-1e9, fora:false, erro:'', pisca:0 };
-    $('ve').hidden = false; $('veConta').hidden = true; $('veFoto').replaceChildren(molduraDe(j)); poeNome($('veNome'), j.nome, j.verificado); $('veModo').textContent = 'Ligando…'; diz(`Ligando com o jogo de ${j.nome}…`);
+    $('ve').hidden = false; $('veConta').hidden = true; $('veFoto').replaceChildren(fotoDe(j)); poeNome($('veNome'), j.nome, j.verificado); $('veModo').textContent = 'Ligando…'; diz(`Ligando com o jogo de ${j.nome}…`);
     const nome = V.nome = 'ver:'+j.id; mp.rede.entra(nome, (ev, p) => { if (vendo === V && ev === 'v') chega(V, p); }); mp.rede.pronto(nome).then(() => vendo === V && pede(true), e => { V.erro = falou(e); });
     V.renova = setInterval(() => { if (!document.hidden) pede(false); }, 8000); V.olho = setInterval(() => { if (!conta) return irMenu(); estado(V); }, 300); }
   function solta(){ const V = vendo; if (!V) return; vendo = null; clearInterval(V.renova); clearInterval(V.olho); mp.rede.larga(V.nome); codVe = null; veste(); $('ve').hidden = true; J.causa = ''; J.inv = 0; J.moedas = 0; J.t = 0; luzTela(false); }
@@ -2827,6 +2931,12 @@ const mp = (() => {
     if (ev === 'musica') return musicaGeral.chega(p);
     if (ev === 'assiste') return transmite(!!p.novo);
     if (ev === 'reinicia') return reinicio.vai(Number(p.n) || 0);
+    if (ev === 'nao_perturbe'){
+      if (!p || typeof p.ativo !== 'boolean') return;
+      naoPerturbe = p.ativo; if (conta) conta.nao_perturbe = naoPerturbe;
+      if (naoPerturbe) limpaConvites();
+      pintaConfig(); return;
+    }
     if (ev === 'convite') return recebeConvite(p);
     if (ev === 'recusou'){ if (sala) recado(`${p.de.nome} não quis jogar agora.`); marcaConvidado(p.de.id, 'recusou'); return; }
     if (ev !== 'sinal' || !sala || p.sala !== sala.id) return; const d = p.dados || {};
@@ -2934,7 +3044,7 @@ const mp = (() => {
     else { encerra(); abreMp(txt, true); } }
 
   /* ---- entrar, criar e sair ---- */
-  const FALAS = { 'sala nao existe':'Essa sala não existe ou já fechou.', 'sala cheia':'A sala está cheia.', 'sala e sua':'Essa sala é a sua.', 'convite venceu':'Esse convite já venceu. Peça outro.', 'fora da sala':'A sala fechou.', 'muitos convites':'Muitos convites seguidos. Espere um minuto.' };
+  const FALAS = { 'sala nao existe':'Essa sala não existe ou já fechou.', 'sala cheia':'A sala está cheia.', 'sala e sua':'Essa sala é a sua.', 'convite venceu':'Esse convite já venceu. Peça outro.', 'fora da sala':'A sala fechou.', 'muitos convites':'Muitos convites seguidos. Espere um minuto.', 'nao_perturbe':'Essa pessoa está com Não perturbe ativado.' };
   const explica = e => FALAS[e && e.message] || falou(e);
   let ocupado = false;
   async function comSala(faz){   // cria ou entra; um pedido por vez
@@ -3080,17 +3190,43 @@ const mp = (() => {
 
   /* ---- convites ---- */
   const convites = new Map(), vistos = new Map(); let mostrando = null;
-  function recebeConvite(c){ if (!c || !c.id || !c.de) return; const fim = ms()+Math.min(120, Number(c.resta) || 0)*1000; if (vistos.has(c.id) && fim-vistos.get(c.id) < 5000) return; vistos.set(c.id, fim); convites.set(c.id, { ...c, fim }); mostraConvite(); }
+  function limpaConvites(){ convites.clear(); vistos.clear(); mostrando = null; $('convite').hidden = true; }
+  function recebeConvite(c){ if (naoPerturbe){ limpaConvites(); return; } if (!c || !c.id || !c.de) return; const fim = ms()+Math.min(120, Number(c.resta) || 0)*1000; if (vistos.has(c.id) && fim-vistos.get(c.id) < 5000) return; vistos.set(c.id, fim); convites.set(c.id, { ...c, fim }); mostraConvite(); }
   const livre = () => !vendo && !partida && !ocupado && (J.modo === 'menu' || J.modo === 'pausa' || J.modo === 'fim') && $('conta').hidden && $('entrada').hidden;
-  function mostraConvite(){ const agora = ms(); for (const [id,c] of convites) if (c.fim < agora || (sala && sala.host.id === c.de.id)) convites.delete(id); if (mostrando && !convites.has(mostrando)){ mostrando = null; $('convite').hidden = true; } if (!livre()){ $('convite').hidden = true; mostrando = null; return; }
-    const c = [...convites.values()].pop(); if (!c) return; if (mostrando !== c.id){ mostrando = c.id; const f = $('iFoto'); f.replaceChildren(molduraDe(c.de)); poeNome($('iNome'), c.de.nome, c.de.verificado, true); $('convite').hidden = false; som.init(); som.fx('marca'); if (vibrar && navigator.vibrate) navigator.vibrate([60,60,60]); } $('iTempo').style.setProperty('--p', clamp((c.fim-agora)/120000, 0, 1)); }
+  function mostraConvite(){ if (naoPerturbe){ limpaConvites(); return; } const agora = ms(); for (const [id,c] of convites) if (c.fim < agora || (sala && sala.host.id === c.de.id)) convites.delete(id); if (mostrando && !convites.has(mostrando)){ mostrando = null; $('convite').hidden = true; } if (!livre()){ $('convite').hidden = true; mostrando = null; return; }
+    const c = [...convites.values()].pop(); if (!c) return; if (mostrando !== c.id){ mostrando = c.id; const f = $('iFoto'); f.replaceChildren(fotoDe(c.de)); poeNome($('iNome'), c.de.nome, c.de.verificado, true); $('convite').hidden = false; som.init(); som.fx('marca'); if (vibrar && navigator.vibrate) navigator.vibrate([60,60,60]); } $('iTempo').style.setProperty('--p', clamp((c.fim-agora)/120000, 0, 1)); }
   async function responde(sim){ const id = mostrando; if (!id) return; convites.delete(id); mostrando = null; $('convite').hidden = true; if (!sim) return rpc('mp_responde', { p_convite:id, p_aceita:false }).catch(() => {}); await comSala(() => rpc('mp_responde', { p_convite:id, p_aceita:true })); }
   $('iSim').onclick = () => responde(true); $('iNao').onclick = () => responde(false);
+
+  // O switch fica em Configurações, mas a preferência vale para a conta inteira.
+  let alternandoNaoPerturbe = false;
+  async function alternaNaoPerturbe(){
+    if (alternandoNaoPerturbe) return;
+    if (!conta || !sessao){ dica('Entre na sua conta para usar Não perturbe.'); return; }
+    const novo = !naoPerturbe, dono = conta.id, versao = contaVersao;
+    const valido = () => !!conta && conta.id === dono && contaVersao === versao && !!sessao;
+    alternandoNaoPerturbe = true; $('sNaoPerturbe').disabled = true;
+    try {
+      const r = await rpc('mp_nao_perturbe', { p_ativo:novo }, { versao, dono });
+      if (!valido()) return;
+      if (typeof r !== 'boolean') throw falha(0, 'rede');
+      naoPerturbe = r; conta.nao_perturbe = r;
+      if (naoPerturbe) limpaConvites();
+      pintaConfig();
+      dica(naoPerturbe ? 'Não perturbe ativado. Você não receberá convites.' : 'Não perturbe desativado. Você pode receber convites.');
+    } catch (e){
+      if (valido()){ pintaConfig(); dica(falhou(e)); }
+    } finally {
+      alternandoNaoPerturbe = false; $('sNaoPerturbe').disabled = false;
+    }
+  }
+  $('sNaoPerturbe').onclick = alternaNaoPerturbe;
+
   // diz que estou aqui (para aparecer na lista de convidar) e busca convites que chegaram com o jogo fechado
   let batendo = false; async function bate(){ if (batendo || !rede.eu || (document.hidden && !sala)) return; batendo = true; try { (await rpc('mp_batida', { p_correndo:!vendo && (J.modo === 'jogo' || J.modo === 'conta') }) || []).forEach(recebeConvite); } catch {} batendo = false; }
   setInterval(bate, 25000); document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (rede.eu){ if (!rede.ws) rede.abre(); bate(); } if (sala) acorda(true); });
   let pedida = tenta(() => (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0,4)) || ''; if (pedida) tenta(() => history.replaceState(null, '', location.pathname));
-  setInterval(() => { const id = sessao && conta ? conta.id : null; if (id !== rede.eu){ if (sala){ const s = sala; if (s.link) s.link.solta(); s.links.forEach(L => L.solta()); motor(false); acorda(false); sala = null; encerra(); } rede.apaga(); convites.clear(); rede.eu = id; chat.troca(id); if (id){ rede.entra('jogador:'+id, ouveMeu); rede.entra('chat', chat.ouve); bate(); } }
+  setInterval(() => { const id = sessao && conta ? conta.id : null; if (id !== rede.eu){ if (sala){ const s = sala; if (s.link) s.link.solta(); s.links.forEach(L => L.solta()); motor(false); acorda(false); sala = null; encerra(); } rede.apaga(); limpaConvites(); rede.eu = id; chat.troca(id); if (id){ rede.entra('jogador:'+id, ouveMeu); rede.entra('chat', chat.ouve); bate(); } }
     if (id && pedida && J.modo === 'menu' && !$('menu').hidden && !ocupado && !sala){ const c = pedida; pedida = ''; entra(c); } mostraConvite(); }, 1000);
 
   /* ---- telas ---- */
@@ -3104,7 +3240,7 @@ const mp = (() => {
   function pintaSala(){ if (!sala) return; const s = sala, host = s.souHost, corre = host ? !!(partida && !partida.acabou) : s.corre; $('sCod').textContent = s.codigo; $('sala').classList.toggle('convidado', !host);
     document.querySelectorAll('[data-smodo]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.smodo === s.modo); b.disabled = !host; });
     const vagas = []; let livres = 0; for (let v=0; v<MAXJ; v++){ const g = s.gente.find(x => x.vaga === v) || (v === 0 && !s.ok ? { ...s.host, vaga:0 } : null), li = el('li'); if (!g){ livres++; continue; }
-      li.style.setProperty('--cor', CORES[v]); const n = el('div','n'), b = el('span'); poeNome(b, g.nome, g.verificado); n.append(b); const sub = v === 0 ? 'Host' : g.titulo || ''; if (sub) n.append(el('small','',sub)); li.append(molduraDe(g), n); if (g.id === conta.id) li.classList.add('eu');
+      li.style.setProperty('--cor', CORES[v]); const n = el('div','n'), b = el('span'); poeNome(b, g.nome, g.verificado); n.append(b); const sub = v === 0 ? 'Host' : g.titulo || ''; if (sub) n.append(el('small','',sub)); li.append(fotoDe(g), n); if (g.id === conta.id) li.classList.add('eu');
       if (host && v){ const x = el('button','x'); x.type = 'button'; x.setAttribute('aria-label', `Tirar ${g.nome} da sala`); x.innerHTML = X; confirma(x, 'Tirar?', async () => { tira(g.id, 'foi tirado da sala.', true); }); li.append(x); } vagas.push(li); }
     if (livres && s.ok) vagas.push(el('li','livre', livres === 1 ? 'Mais 1 vaga livre' : `Mais ${livres} vagas livres`));
     $('sGente').replaceChildren(...vagas); $('sGente').setAttribute('aria-label', `Jogadores: ${s.gente.length} de ${MAXJ}`);
@@ -3114,7 +3250,7 @@ const mp = (() => {
   let fmChave = null;
   function pintaFimMp(){ const p = partida; if (!p) return; const sim = yes(), agora = Math.max(0, Math.floor(ms()-p.t0)); const l = p.gente.map(g => { const q = p.res[g.vaga], r = p.outros[g.vaga]; return { g, fora:!!(q && q.fora), saiu:!!(q && q.saiu), ms:q && q.fora ? q.ms : agora, moedas:q && q.fora ? q.moedas : r ? r.moedas : 0 }; }).sort((a,b) => sim ? b.moedas-a.moedas || b.ms-a.ms : b.ms-a.ms), fim = p.acabou || !!p.solta;
     $('fmTit').textContent = !fim ? CAUSA[J.causa] : l[0].g.vaga === p.eu ? 'Você venceu!' : `${l[0].g.nome} venceu!`; $('fmSub').textContent = p.solta || (!fim ? 'Esperando quem ainda está correndo…' : ''); $('fmSub').hidden = !$('fmSub').textContent;
-    $('fmLista').className = 'rank'+(sim ? ' yes' : ''); $('fmLista').replaceChildren(...l.map((q,i) => { const li = el('li', q.g.vaga === p.eu ? 'me' : ''); const n = el('span','n'); poeNome(n, q.g.nome, q.g.verificado); n.append(el('small','', !q.fora ? 'Correndo' : q.saiu ? 'Saiu' : sim ? fmt(q.ms) : 'Caiu')); li.append(el('span','p',i+1), molduraDe(q.g), n, el('span','s', sim ? num(q.moedas) : fmt(q.ms))); return li; }));
+    $('fmLista').className = 'rank'+(sim ? ' yes' : ''); $('fmLista').replaceChildren(...l.map((q,i) => { const li = el('li', q.g.vaga === p.eu ? 'me' : ''); const n = el('span','n'); poeNome(n, q.g.nome, q.g.verificado); n.append(el('small','', !q.fora ? 'Correndo' : q.saiu ? 'Saiu' : sim ? fmt(q.ms) : 'Caiu')); li.append(el('span','p',i+1), fotoDe(q.g), n, el('span','s', sim ? num(q.moedas) : fmt(q.ms))); return li; }));
     const host = sala && sala.souHost; $('fmDeNovo').hidden = !host; $('fmDeNovo').disabled = !fim || (sala && sala.gente.length < 2); $('fmSala').disabled = !fim && !!sala; $('fmSala').textContent = sala ? 'Voltar para a sala' : 'Menu'; $('fmHost').hidden = !sala || !fim || host; const vivos = fim ? [] : p.gente.filter(g => g.vaga !== p.eu && !(p.res[g.vaga] && p.res[g.vaga].fora)), chave = p.n+':'+vivos.map(g => g.id).join();
     if (chave !== fmChave){ fmChave = chave; $('fmEspia').replaceChildren(...vivos.map(g => linhaEspia(g, 'mp'))); $('fmVivosBox').hidden = !vivos.length; }
     if (fim) clearInterval(relFim); }
@@ -3130,13 +3266,13 @@ const mp = (() => {
   let online = null; async function buscaOnline(){ try { online = await rpc('mp_online'); $('oErro').hidden = true; } catch (e){ $('oErro').textContent = falou(e); $('oErro').hidden = false; } if (!$('convida').hidden) pintaOnline(); else clearInterval(relOn); }
   function pintaOnline(){ if (!sala) return; const l = (online || []).filter(j => !sala.gente.some(g => g.id === j.id)); $('oVazio').hidden = l.length > 0; $('oVazio').textContent = online ? 'Ninguém mais está com o jogo aberto agora. Mande o link da sala para seus amigos.' : 'Procurando jogadores…';
     $('oLista').replaceChildren(...l.map(j => { const li = el('li'), n = el('div','n'), b = el('span'), v = sala.chamados[j.id], bt = el('button','', v === 'chamado' ? 'Chamado' : 'Convidar'); poeNome(b, j.nome, j.verificado); n.append(b, el('small','', v === 'recusou' ? 'Não quis agora' : j.correndo ? 'Está correndo' : j.na_sala ? 'Está em outra sala' : 'Livre')); bt.type = 'button'; bt.disabled = v === 'chamado'; bt.setAttribute('aria-label', `Convidar ${j.nome}`);
-      bt.onclick = async () => { marcaConvidado(j.id, 'chamado'); const s = sala; try { await rpc('mp_convida', { p_para:j.id }); setTimeout(() => { if (sala === s && s.chamados[j.id] === 'chamado'){ delete s.chamados[j.id]; if (!$('convida').hidden) pintaOnline(); } }, 15000); } catch (e){ marcaConvidado(j.id); $('oErro').textContent = explica(e); $('oErro').hidden = false; } }; li.append(molduraDe(j), n, bt); return li; })); }
+      bt.onclick = async () => { marcaConvidado(j.id, 'chamado'); const s = sala; try { await rpc('mp_convida', { p_para:j.id }); setTimeout(() => { if (sala === s && s.chamados[j.id] === 'chamado'){ delete s.chamados[j.id]; if (!$('convida').hidden) pintaOnline(); } }, 15000); } catch (e){ marcaConvidado(j.id); $('oErro').textContent = explica(e); $('oErro').hidden = false; } }; li.append(fotoDe(j), n, bt); return li; })); }
   $('sConvida').onclick = () => { if (!sala) return; $('oErro').hidden = true; tela('convida'); pintaOnline(); buscaOnline(); clearInterval(relOn); relOn = setInterval(buscaOnline, 6000); }; $('oVolta').onclick = () => { clearInterval(relOn); if (sala){ tela('sala'); pintaSala(); } else tela('menu'); };
 
   return { get sala(){ return sala; }, desenha, ja, linha, acerta, morri, sumiu, mostra, volta(){ if (partida){ tela('mpFim'); pintaFimMp(); } }, pausa(){ if (J.modo === 'jogo') tela($('mpSai').hidden ? 'mpSai' : null); }, rede, bate, limpaPele, minhaPele };
 })();
 
 
-escolheNivel(); await Abertura.etapa(.9, 4); aquece(); const banco = ligaBanco(); await banco; irMenu(); await Abertura.etapa(.95);
-await Abertura.termina(banco); requestAnimationFrame(quadro); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); Abertura.abre();
+escolheNivel(); await Abertura.etapa(.9, 4); aquece(); const banco = ligaBanco(); await banco; irMenu(); if (recuperouSenha && conta){ recuperouSenha = false; abrePerfil(); msgConta('', 'Link aceito. Troque sua senha aqui no perfil.'); } requestAnimationFrame(quadro); await Abertura.etapa(.95);
+await Abertura.termina(banco); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); Abertura.abre();
 })().catch(e => Abertura.falhou(e));

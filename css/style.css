@@ -611,9 +611,15 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 #veDiz{grid-column:1/-1;grid-row:3;align-self:end;justify-self:center;max-width:30rem;padding:.8rem 1.2rem;border:4px solid var(--ink);border-radius:1.2rem;background:rgb(18 28 74/.94);font-weight:800;font-size:1.1rem;line-height:1.35;text-align:center}
 @media(max-height:480px){#ve{padding-top:.7rem;padding-bottom:.7rem}#ve #veTempo{font-size:2.4rem}#veFecha{min-height:2.8rem}}
 @media(prefers-reduced-motion:reduce){#ve .alvoV i{animation:none}}
-/* tela de carregamento: a logo aparece primeiro e o menu é montado peça por peça, conforme o jogo carrega de verdade */
-#carga{position:absolute;inset:0;z-index:29;overflow:hidden;background:radial-gradient(circle at 50% 42%,#7fd0ff 0,#3f8fe6 38%,#2b4fc0 72%,#1c2f86 100%);transition:opacity .55s ease-out}
+/* tela de carregamento: a logo aparece primeiro, os botões vão surgindo e,
+   quando a cena entra, o fundo azul sai para mostrar o personagem correndo. */
+#carga{position:absolute;inset:0;z-index:29;overflow:hidden;background:transparent;transition:opacity .55s ease-out}
+#carga::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#7fd0ff 0,#3f8fe6 38%,#2b4fc0 72%,#1c2f86 100%);transition:opacity .65s ease-out}
+#carga.fundo::before{opacity:0}
 #carga.vai{opacity:0;pointer-events:none}
+#carga .sol{z-index:1;transition:opacity .65s ease-out}
+#carga.fundo .sol{opacity:.12}
+#carga .barra,#carga p{z-index:3}
 #carga .sol{position:absolute;left:50%;top:42%;width:150vmin;height:150vmin;margin:-75vmin 0 0 -75vmin;border-radius:50%;background:repeating-conic-gradient(rgb(255 255 255/.2) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);animation:gira 50s linear infinite;will-change:transform}
 #carga .barra{position:absolute;left:50%;bottom:calc(.55rem + env(safe-area-inset-bottom));width:min(22rem,72vw);height:1rem;margin-left:calc(min(22rem,72vw)/-2);padding:3px;border:3px solid var(--ink);border-radius:1rem;background:#16235c;overflow:hidden}
 #carga .barra i{display:block;height:100%;border-radius:1rem;background:linear-gradient(#ffe06a 50%,#ffb514 50%);transform:translateX(-101%);transition:transform .35s ease-out}
@@ -633,7 +639,7 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 @keyframes gira{to{transform:rotate(360deg)}}
 @keyframes logoEntra{0%{scale:.25;opacity:0}60%{scale:1.1;opacity:1}100%{scale:1;opacity:1}}
 @keyframes encaixa{0%{transform:translateY(2.2rem) scale(.35);opacity:0}55%{transform:translateY(-.25rem) scale(1.1);opacity:1}78%{transform:scale(.97);opacity:1}100%{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){#carga .sol{animation:none}.monta.logo1 :is(#menu .title,#eLogo),.monta :is(#menu .perfil,#bolso,#menu .modo,#menu .acts .btn,#menu .top .icon,.entra .btn).posta{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#carga .sol{animation:none}#carga::before,#carga .sol{transition:none}.monta.logo1 :is(#menu .title,#eLogo),.monta :is(#menu .perfil,#bolso,#menu .modo,#menu .acts .btn,#menu .top .icon,.entra .btn).posta{animation:none!important}}
 #mega textarea{display:block;font-family:inherit;height:7.6rem;resize:none;line-height:1.35;-webkit-user-select:text;user-select:text;touch-action:auto}
 #mega .conta{display:block;margin:.6rem 0 1rem;text-align:right;font-weight:800;color:#c5cff5}
 #global{position:fixed;z-index:88;left:50%;top:calc(.9rem + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:.85rem;width:min(30rem,calc(100% - 1.6rem));padding:1rem;border:4px solid var(--ink);border-radius:1.6rem;background:linear-gradient(#2d479f,#1d2f74);box-shadow:inset 0 0 0 4px #ff5b9a,0 9px 0 -1px #101a4a,0 9px 0 3px var(--ink),0 22px 30px rgb(6 9 30/.55);color:#fff;text-align:left;animation:desce .3s cubic-bezier(.3,1.4,.5,1)}

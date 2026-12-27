@@ -14,7 +14,7 @@
 <meta property="og:description" content="Corra com o Nico pelos trilhos: desvie dos trens, jogue de boa no modo Normal ou entre no ranking fugindo das moedas (No Coin) ou pegando todas (Yes Coin).">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2322357a%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2213%22%20fill%3D%22%23ffc62b%22%2F%3E%3Cpath%20d%3D%22M15.1%2024.6L11.8%2024.6L11.8%207.4L15.3%207.4L16.9%2015.6L16.9%207.4L20.2%207.4L20.2%2024.6L16.9%2024.6L15.1%2016%22%20fill%3D%22%23151a33%22%2F%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261224-11">
+<link rel="stylesheet" href="css/style.css?v=20261224-25">
 <link rel="stylesheet" href="css/fonts.css?v=20261224-1">
 </head>
 <body>
@@ -69,8 +69,10 @@
         <div id="kFoto"><b id="tkFoto">Sua foto</b><div class="fotos" id="kFotos" role="group" aria-labelledby="tkFoto"></div></div>
         <p class="note" id="kAviso">Guarde bem a sua senha: sem ela não dá para voltar para a conta.</p>
         <p class="err" id="kErro" role="alert" hidden></p>
+        <p class="note" id="kMsg" role="status" hidden></p>
         <button class="btn verde" id="kIr" type="submit">Criar conta</button>
         <button class="troca" id="kTroca" type="button"></button>
+        <button class="troca" id="kEsqueci" type="button" hidden>Esqueci minha senha</button>
       </form>
     </div></div></div>
   </section>
@@ -102,7 +104,7 @@
     </div>
   </section>
 
-  <script src="js/abertura.js?v=20261224-2"></script>
+  <script src="js/abertura.js?v=20261224-7"></script>
 
   <section class="screen dim" id="mega" role="dialog" aria-label="Mensagem global" hidden>
     <div class="bar"><button class="icon" data-back type="button" aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button><h2 class="outline">Mensagem global</h2></div>
@@ -234,6 +236,17 @@
         <div class="fotos" id="pFotos" role="group" aria-labelledby="tFoto"></div>
         <input type="file" id="pArq" accept="image/*" hidden>
         <p class="err" id="pErro" role="alert" hidden></p>
+        <div id="pContaSeg" hidden>
+          <b id="tContaSeg">E-mail e senha</b>
+          <div><label for="pEmail">E-mail para recuperar a senha</label><input class="field" id="pEmail" type="email" maxlength="120" autocomplete="email" spellcheck="false" placeholder="seu@email.com"></div>
+          <button class="btn blue" id="pSalvaEmail" type="button">Salvar e-mail</button>
+          <div><label for="pNovaSenha">Nova senha</label><div class="olho"><input class="field" id="pNovaSenha" type="password" maxlength="72" autocomplete="new-password" placeholder="6 letras ou números, ou mais"><button type="button" id="pOlho1" aria-label="Mostrar senha" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 20 20 4"/></svg></button></div></div>
+          <div><label for="pConfirmaSenha">Confirmar nova senha</label><div class="olho"><input class="field" id="pConfirmaSenha" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite de novo"><button type="button" id="pOlho2" aria-label="Mostrar senha" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 20 20 4"/></svg></button></div></div>
+          <button class="btn roxo" id="pMudaSenha" type="button">Mudar senha</button>
+          <p class="note">A senha atual não pode ser mostrada: ela fica criptografada. O olho mostra só o que você digita.</p>
+          <p class="err" id="pContaErro" role="alert" hidden></p>
+          <p class="note" id="pContaOk" role="status" hidden></p>
+        </div>
         <button class="btn verde" type="submit">Pronto</button>
         <button class="troca" id="pSair" type="button">Sair da conta</button>
       </form>
@@ -252,7 +265,7 @@
   <section class="screen dim" id="config" role="dialog" aria-label="Configurações" hidden>
     <div class="bar"><button class="icon" data-back type="button" aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button><h2 class="outline">Configurações</h2></div>
     <div class="mid"><div class="card" style="max-width:30rem"><div>
-      <ul class="ajustes"><li id="lSom"><div><b id="tSom">Som</b><span>Liga ou desliga todo o som</span></div><button class="chave" id="sSom" type="button" role="switch" aria-checked="false" aria-labelledby="tSom"></button></li><li id="lMusica"><div><b id="tMusica">Música</b><span>Só a música da corrida</span></div><button class="chave" id="sMusica" type="button" role="switch" aria-checked="false" aria-labelledby="tMusica"></button></li><li id="lVibra"><div><b id="tVibra">Vibração</b><span>O celular treme nas batidas</span></div><button class="chave" id="sVibra" type="button" role="switch" aria-checked="false" aria-labelledby="tVibra"></button></li>
+      <ul class="ajustes"><li id="lSom"><div><b id="tSom">Som</b><span>Liga ou desliga todo o som</span></div><button class="chave" id="sSom" type="button" role="switch" aria-checked="false" aria-labelledby="tSom"></button></li><li id="lMusica"><div><b id="tMusica">Música</b><span>Só a música da corrida</span></div><button class="chave" id="sMusica" type="button" role="switch" aria-checked="false" aria-labelledby="tMusica"></button></li><li id="lVibra"><div><b id="tVibra">Vibração</b><span>O celular treme nas batidas</span></div><button class="chave" id="sVibra" type="button" role="switch" aria-checked="false" aria-labelledby="tVibra"></button></li><li id="lNaoPerturbe"><div><b id="tNaoPerturbe">Não perturbe</b><span>Quando ativado, você não recebe convites</span></div><button class="chave" id="sNaoPerturbe" type="button" role="switch" aria-checked="false" aria-labelledby="tNaoPerturbe"></button></li>
         <li class="alto"><div><b id="tGraf">Gráficos</b><span>Se travar, escolha Leve</span></div><div class="seg tres" role="group" aria-labelledby="tGraf"><button type="button" class="sim" data-grafico="auto">Auto</button><button type="button" class="sim" data-grafico="leve">Leve</button><button type="button" class="sim" data-grafico="bonito">Bonito</button></div></li>
       </ul>
     </div></div></div>
@@ -369,7 +382,7 @@
 <script src="js/three.min.js?v=20261224-1"></script>
 
 <!-- código do jogo -->
-<script src="js/game.js?v=20261224-39"></script>
+<script src="js/game.js?v=20261224-69"></script>
 
 </body>
 </html>
