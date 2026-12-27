@@ -14,7 +14,7 @@
 <meta property="og:description" content="Corra com o Nico pelos trilhos: desvie dos trens, jogue de boa no modo Normal ou entre no ranking fugindo das moedas (No Coin) ou pegando todas (Yes Coin).">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2322357a%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2213%22%20fill%3D%22%23ffc62b%22%2F%3E%3Cpath%20d%3D%22M15.1%2024.6L11.8%2024.6L11.8%207.4L15.3%207.4L16.9%2015.6L16.9%207.4L20.2%207.4L20.2%2024.6L16.9%2024.6L15.1%2016%22%20fill%3D%22%23151a33%22%2F%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261224-30">
+<link rel="stylesheet" href="css/style.css?v=20261224-32">
 <link rel="stylesheet" href="css/fonts.css?v=20261224-1">
 </head>
 <body>
@@ -122,15 +122,6 @@
     <div class="mid"><div class="card">
       <div id="chRola" tabindex="0" aria-label="Mensagens"><p class="note" id="chAviso">Todo mundo lê o que você escreve aqui. Não passe senha, telefone nem endereço.</p><p class="note" id="chVazio" hidden></p><ol id="chLista" aria-live="polite"></ol></div>
       <p id="chErro" role="alert" hidden></p>
-      <div id="chModos" class="ch-modos" hidden>
-        <span>Quem pode falar:</span>
-        <div class="ch-modo-btns" role="group" aria-label="Quem pode mandar mensagem no chat">
-          <button type="button" data-chatmodo="todos" aria-pressed="true">Todos</button>
-          <button type="button" data-chatmodo="adm" aria-pressed="false">ADM</button>
-          <button type="button" data-chatmodo="influenciador" aria-pressed="false">Influencer</button>
-          <button type="button" data-chatmodo="fechado" aria-pressed="false">Fechado</button>
-        </div>
-      </div>
       <p id="chBloqueado" role="alert" hidden>O ADM BLOQUEOU O CHAT</p>
       <form id="chForm"><button id="chBaixo" type="button" hidden>Novas mensagens</button><input class="field" id="chTexto" maxlength="150" autocomplete="off" enterkeyhint="send" aria-label="Sua mensagem" placeholder="Escreva aqui"><button class="icon" id="chVai" type="submit" aria-label="Enviar" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3.300 4.200c-.4-1.100.7-2.100 1.800-1.600l16 7.900c1.200.6 1.200 2.400 0 3l-16 7.900c-1.100.5-2.200-.5-1.800-1.600L5.800 13.400l7.200-1.400-7.200-1.400z"/></svg></button></form>
     </div></div>
@@ -371,8 +362,14 @@
         </section>
         <section class="adm-categoria" id="admCategoriaChat" data-categoria-painel="chat" aria-labelledby="admChat" hidden>
           <h3 class="sub" id="admChat">Chat de conversa</h3>
-          <ul class="ajustes"><li><div><b id="tChatFechado">Fechar chat</b><span>Quando ligado, o chat fecha para todo mundo (o ADM ainda manda). Os modos ADM e Influencer ficam dentro do chat</span></div><button class="chave" id="aChatFechado" type="button" role="switch" aria-checked="false" aria-labelledby="tChatFechado"></button></li></ul>
-          <p class="note" id="aChatEstado">Chat aberto para todos.</p>
+          <p class="note" style="margin-bottom:.6rem">Quem pode mandar mensagem no chat:</p>
+          <div class="seg chat-modo-painel" role="group" aria-label="Quem pode mandar mensagem no chat">
+            <button type="button" data-chatmodo="todos" aria-pressed="true">Todos</button>
+            <button type="button" data-chatmodo="adm" aria-pressed="false">ADM</button>
+            <button type="button" data-chatmodo="influenciador" aria-pressed="false">Influencer</button>
+            <button type="button" data-chatmodo="fechado" aria-pressed="false">Fechado</button>
+          </div>
+          <p class="note" id="aChatEstado" style="margin-top:.8rem">Chat aberto para todos.</p>
         </section>
         <section class="adm-categoria" id="admCategoriaUpdat" data-categoria-painel="updat" aria-labelledby="admUpdat" hidden>
           <h3 class="sub" id="admUpdat">Updat</h3>
@@ -407,7 +404,7 @@
 <script src="js/three.min.js?v=20261224-1"></script>
 
 <!-- código do jogo -->
-<script src="js/game.js?v=20261224-73"></script>
+<script src="js/game.js?v=20261224-74"></script>
 
 </body>
 </html>

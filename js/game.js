@@ -2093,13 +2093,13 @@ function pintaAdm(){
     if (f){ const o = document.createElement('output'); Object.assign(i, { type:'range', min, max, step:passo, value:cfg[k] }); o.textContent = f(cfg[k]); i.oninput = () => { cfg[k] = +i.value; o.textContent = f(cfg[k]); salvaCfg(); }; d.append(o, i); }
     else { i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; salvaCfg(); }; d.append(i); } return d; }));
   const modoChatCfg = modoChatDe(cfg);
-  $('aChatFechado').setAttribute('aria-checked', modoChatCfg === 'fechado');
+  document.querySelectorAll('#admCategoriaChat [data-chatmodo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.chatmodo === modoChatCfg ? 'true' : 'false'));
   $('aChatEstado').textContent = modoChatCfg === 'fechado' ? 'Chat fechado no momento.' : modoChatCfg === 'adm' ? 'Só o ADM e o dono podem mandar mensagens.' : modoChatCfg === 'influenciador' ? 'Só influencer, ADM e o dono podem mandar mensagens.' : 'Chat aberto para todos.';
   pintaListaAdm(); const v = vista; buscaRanking(v, 'geral').then(() => { if (vista === v && !$('adm').hidden) pintaListaAdm(); }, e => avisaAdm(falou(e), true));
 }
 function pintaListaAdm(){ pintaModos(); linhas($('aLista'), true, 'geral'); $('aVazio').hidden = rankings.geral[vista].length > 0; }
 $('aPadrao').onclick = () => { cfg = { ...PADRAO }; salvaCfg(); pintaAdm(); };
-$('aChatFechado').onclick = () => { const fechadoAgora = modoChatDe(cfg) === 'fechado'; cfg.chatModo = fechadoAgora ? 'todos' : 'fechado'; cfg.chatFechado = !fechadoAgora; salvaCfg(); pintaAdm(); };
+document.querySelectorAll('#admCategoriaChat [data-chatmodo]').forEach(b => b.onclick = () => { cfg.chatModo = b.dataset.chatmodo; cfg.chatFechado = b.dataset.chatmodo === 'fechado'; salvaCfg(); pintaAdm(); });
 // títulos: o dono cria, toca em um e escolhe quem ganha. Cada jogador pode ter vários e usa um por vez (tela Títulos, no Perfil)
 let titulos = [], tSel = null, tBuscaN = 0, tEspera = 0;
 function avisaTit(t, erro){ const e = $('tMsg'); e.hidden = !t; e.textContent = t || ''; e.className = erro ? 'err' : 'ok'; }
@@ -2739,8 +2739,6 @@ const chat = (() => {
     const pode = podeFalar();
     $('chForm').hidden = !pode;
     $('chBloqueado').hidden = pode;
-    $('chModos').hidden = !souAdm();
-    document.querySelectorAll('#chModos [data-chatmodo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.chatmodo === modo ? 'true' : 'false'));
     campo.disabled = !pode;
     if (pode) $('chBaixo').hidden = true; else erro('');
     botao();
@@ -2779,7 +2777,6 @@ const chat = (() => {
   // com o teclado do celular aberto, a tela do chat encolhe para o campo e as últimas mensagens continuarem à vista
   const vv = window.visualViewport; function cabe(){ const t = $('chat'); if (!vv || !aberto()) return; const p = perto(), menor = innerHeight-vv.height > 80 && vv.scale < 1.05; t.style.height = menor ? vv.height+'px' : ''; t.style.top = menor ? vv.offsetTop+'px' : ''; t.style.bottom = menor ? 'auto' : ''; if (p) fundo(); }
   if (vv){ vv.addEventListener('resize', cabe); vv.addEventListener('scroll', cabe); }
-  document.querySelectorAll('#chModos [data-chatmodo]').forEach(b => b.onclick = () => { if (!souAdm()) return; modo = b.dataset.chatmodo; podeServidor = true; cfg.chatModo = modo; cfg.chatFechado = modo === 'fechado'; aplicaModoChat(); salvaCfg(); });
   $('bChat').onclick = () => { if (!conta || !sessao) return dica('Entre na sua conta para usar o chat.'); volta = 'menu'; abertaEm = 0; erro(''); aplicaModoChat(); tela('chat'); pinta(); fundo(); leu(); busca(); clearInterval(rel); rel = setInterval(() => { if (!aberto()) return clearInterval(rel); if (!document.hidden) busca(); }, 20000); };
   $('chBaixo').onclick = fundo; rola.addEventListener('scroll', () => { if (perto()) $('chBaixo').hidden = true; }, { passive:true });
   campo.addEventListener('input', () => { erro(); botao(); }); $('chVai').addEventListener('pointerdown', e => e.preventDefault());   // mantém o teclado aberto depois de enviar
