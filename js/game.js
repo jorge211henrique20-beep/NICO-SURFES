@@ -71,6 +71,7 @@ let codigos = {};   // { CODIGO: ligado? }; vem exclusivamente da conta
 let codVe = null;   // assistindo alguém: valem as roupas dessa pessoa
 const tem = c => (codVe || codigos)[c] === true, limpaCodigo = t => t.normalize('NFD').replace(/[^a-z0-9]/gi, '').toUpperCase();
 const NICO_OWNER = '1323e0f9-6370-468a-a28b-b8373436b26d';   // identificação do dono no multiplayer
+const NATHAN_MP = '678b29e9-042a-4450-b450-6f8da4003f92';   // ao morrer no 1v1, o sobrevivente ganha o verificado roxo
 // modo: 'normal' (de boa: moeda dá para pegar, nada vai para o ranking), 'no' e 'yes' (valem ranking). vista: qual lista do ranking aparece, só 'no' ou 'yes'
 const listaDe = m => m === 'yes' ? 'yes' : 'no';
 let modo = 'no'; let vista = 'no', periodoRanking = 'geral';
@@ -1951,13 +1952,41 @@ function mostraFim(){
 const X = '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', SEMFOTO = '<svg class="i" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h2.500L9 4.500h6L16.500 7H19a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 3l18 18"/></svg>';
 // botão que só vale no segundo toque
 function confirma(b, txt, faz){ const antes = b.innerHTML; let t; b.onclick = async () => { if (!b.dataset.ok){ b.dataset.ok = 1; b.textContent = txt; b.classList.add('certo'); t = setTimeout(() => { delete b.dataset.ok; b.innerHTML = antes; b.classList.remove('certo'); }, 3500); return; } clearTimeout(t); b.disabled = true; await faz(); b.disabled = false; delete b.dataset.ok; b.innerHTML = antes; b.classList.remove('certo'); }; }
-// selo de conta verificada: só o banco decide quem tem (perfis.verificado)
-function poeNome(el, nome, selo, umaLinha){ el.textContent = nome; if (!selo) return; const i = umaLinha ? 0 : nome.lastIndexOf(' ')+1, fim = document.createElement('span'), txt = document.createElement('span');
-  txt.className = 'txt'; txt.textContent = nome.slice(i); fim.className = 'fim'; if (nome.length-i > 11) fim.style.whiteSpace = 'normal'; fim.append(txt); el.replaceChildren(nome.slice(0, i), fim);   // o selo nunca se separa da última palavra
-  const v = document.createElement('span'), inf = selo === 'influenciador', x1 = selo === 'x1'; v.className = inf ? 'selo inf' : x1 ? 'selo x1' : 'selo'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', inf ? 'Influenciador' : x1 ? 'Verificado X1' : 'Conta verificada'); v.title = inf ? 'Influenciador' : 'Conta verificada'; v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>'; fim.append(v); }
+// selos de conta verificada: só o banco decide quem tem (perfis.verificado / x1 / influenciador).
+// Quem tem mais de um selo mostra todos lado a lado: o azul primeiro e os outros do lado dele.
+const ORDEM_SELOS = ['verificado', 'influenciador', 'x1'];
+function selosDe(s){
+  const lista = [];
+  const add = x => { if (!lista.includes(x)) lista.push(x); };
+  const de = v => { if (v === true || v === 'verificado') add('verificado'); else if (v === 'influenciador' || v === 'x1') add(v); };
+  if (Array.isArray(s)) s.forEach(de);
+  else if (s && typeof s === 'object'){
+    if (Array.isArray(s.selos)) s.selos.forEach(de);
+    if (s.influenciador === true) add('influenciador');
+    if (s.x1 === true) add('x1');
+    if (typeof s.verificado_azul === 'boolean'){ if (s.verificado_azul) add('verificado'); }
+    else de(s.verificado);
+  } else de(s);
+  return ORDEM_SELOS.filter(x => lista.includes(x));
+}
+function poeNome(el, nome, selo, umaLinha){
+  el.textContent = nome;
+  const lista = selosDe(selo);
+  if (!lista.length) return;
+  const i = umaLinha ? 0 : nome.lastIndexOf(' ')+1, fim = document.createElement('span'), txt = document.createElement('span');
+  txt.className = 'txt'; txt.textContent = nome.slice(i); fim.className = 'fim'; if (nome.length-i > 11) fim.style.whiteSpace = 'normal'; fim.append(txt); el.replaceChildren(nome.slice(0, i), fim);   // os selos nunca se separam da última palavra
+  for (const tipo of lista){
+    const v = document.createElement('span');
+    v.className = tipo === 'influenciador' ? 'selo inf' : tipo === 'x1' ? 'selo x1' : 'selo';
+    v.setAttribute('role', 'img'); v.setAttribute('aria-label', tipo === 'influenciador' ? 'Influenciador' : tipo === 'x1' ? 'Verificado X1' : 'Conta verificada');
+    v.title = tipo === 'influenciador' ? 'Influenciador' : 'Conta verificada';
+    v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>';
+    fim.append(v);
+  }
+}
 function linhas(ol, apagar, periodo = periodoRanking){
   const deQuem = vista; ol.classList.toggle('yes', vista === 'yes'); ol.replaceChildren(...rankings[periodo][vista].map((r,i) => { const li = document.createElement('li'), a = (c,t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
-    a('p', i+1); li.append(fotoDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r.verificado); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
+    a('p', i+1); li.append(fotoDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
     if (apagar){ const bt = (rotulo, icone, txt, faz) => { const b = document.createElement('button'); b.className = 'x'; b.type = 'button'; b.setAttribute('aria-label', rotulo); b.innerHTML = icone; confirma(b, txt, async () => { try { await faz(); await buscaRanking(deQuem, 'geral'); } catch (e){ avisaAdm(falou(e), true); } pintaListaAdm(); }); li.append(b); };
       bt(`Apagar o resultado de ${r.nome}`, X, 'Apagar?', () => rpc('adm_apaga', { p_modo:deQuem, p_jogador:r.id })); }
     return li; }));
@@ -2115,21 +2144,22 @@ async function pintaJogadores(){
   try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo,titulos_jogador(titulo)&order=nome&limit=50'+(q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : '')); } catch (e){ if (vez === tBuscaN) nota(falou(e)); return; }
   if (vez !== tBuscaN) return; if (!l.length) return nota('Nenhum jogador com esse nome.');
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('button'), meus = j.titulos_jogador || [], tem = meus.some(t => t.titulo === tSel), dele = titulos.find(t => t.id === j.titulo);
-    n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.x1 ? 'x1' : j.verificado); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
+    n.className = 'n'; poeNome(n, j.nome, j); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc(tem ? 'adm_tira_titulo' : 'adm_da_titulo', { p_jogador:j.id, p_titulo:tSel }); avisaTit(tem ? `${j.nome} não tem mais esse título.` : `${j.nome} ganhou o título!${dele ? ' Agora pode escolher no Perfil, em Títulos.' : ''}`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaTit(falou(e), true); } await pintaJogadores(); b.disabled = false; };
     li.append(fotoDe(j), d, b); return li; }));
 }
 $('tBusca').addEventListener('input', () => { clearTimeout(tEspera); tEspera = setTimeout(pintaJogadores, 300); });
-// selos vermelho (influencer) e roxo (X1): o dono escolhe o tipo nos botões, procura o jogador e dá ou tira
+// selos azul (verificado), vermelho (influencer) e roxo (X1): dono e admin escolhem o tipo nos botões, procuram o jogador e dão ou tiram
 let iBuscaN = 0, iEspera = 0, seloTipo = 'influenciador';
 const SELOS = {
-  influenciador: { campo:'influenciador', frase:'selo de influencer', ninguem:'Ninguém tem o selo de influencer ainda.' },
-  x1: { campo:'x1', frase:'selo roxo de X1', ninguem:'Ninguém tem o selo roxo de X1 ainda.' }
+  verificado: { campo:'verificado', frase:'selo de verificado', ninguem:'Ninguém tem o selo de verificado ainda.', ajuda:'Gerencie o selo de verificado (azul). Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.' },
+  influenciador: { campo:'influenciador', frase:'selo de influencer', ninguem:'Ninguém tem o selo de influencer ainda.', ajuda:'Gerencie o selo de influencer (vermelho). Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.' },
+  x1: { campo:'x1', frase:'selo roxo de X1', ninguem:'Ninguém tem o selo roxo de X1 ainda.', ajuda:'Gerencie o selo roxo de X1. Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.' }
 };
 function pintaSeloTipo(){
   document.querySelectorAll('#admCategoriaVerificados [data-selo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.selo === seloTipo ? 'true' : 'false'));
   const s = SELOS[seloTipo];
-  $('iAjuda').textContent = seloTipo === 'x1' ? 'Gerencie o selo roxo de X1. Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.' : 'Gerencie o selo de influencer (vermelho). Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.';
+  $('iAjuda').textContent = s.ajuda;
   $('iBusca').setAttribute('aria-label', `Procurar jogador para o ${s.frase}`);
 }
 document.querySelectorAll('#admCategoriaVerificados [data-selo]').forEach(b => b.addEventListener('click', () => { if (seloTipo === b.dataset.selo) return; seloTipo = b.dataset.selo; pintaSeloTipo(); pintaInfl(); }));
@@ -2141,8 +2171,8 @@ async function pintaInfl(){
   try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo&order=nome&limit=50' + (q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : `&${s.campo}=eq.true`)); } catch (e){ if (vez === iBuscaN) nota(falou(e)); return; }
   if (vez !== iBuscaN) return; if (!l.length) return nota(q ? 'Nenhum jogador com esse nome.' : s.ninguem);
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s2 = document.createElement('small'), b = document.createElement('button'), tem = !!j[s.campo];
-    n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.x1 ? 'x1' : j.verificado);
-    const selos = [j.influenciador ? 'Tem selo de influencer' : null, j.x1 ? 'Tem selo roxo de X1' : null].filter(Boolean);
+    n.className = 'n'; poeNome(n, j.nome, j);
+    const selos = [j.verificado ? 'Tem selo de verificado' : null, j.influenciador ? 'Tem selo de influencer' : null, j.x1 ? 'Tem selo roxo de X1' : null].filter(Boolean);
     s2.textContent = selos.length ? selos.join(' · ') : 'Sem selo'; d.append(n, s2);
     b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar' : 'Dar'} ${s.frase} ${tem ? 'de' : 'para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc('adm_selo', { p_jogador:j.id, p_tipo:tipo, p_on:!tem }); avisaInfl(tem ? `${j.nome} não tem mais o ${s.frase}.` : `${j.nome} ganhou o ${s.frase}!`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaInfl(falou(e), true); } await pintaInfl(); b.disabled = false; };
@@ -2200,7 +2230,7 @@ function pintaPerfil(){
   $('pContaSeg').hidden = !(conta && sessao);
   $('bMega').hidden = !(conta && (conta.admin || conta.mensagem));
   pintaBolso();
-  const nome = conta ? conta.nome : 'Jogador'; for (const k of ['pNome','pNomeG']) poeNome($(k), nome, conta && conta.verificado, k === 'pNome'); const tit = conta && conta.titulo; $('pRec').textContent = tit || (conta ? 'Sem título' : 'Sem conta'); $('pTit').textContent = tit || ''; $('pTit').hidden = !tit;
+  const nome = conta ? conta.nome : 'Jogador'; for (const k of ['pNome','pNomeG']) poeNome($(k), nome, conta, k === 'pNome'); const tit = conta && conta.titulo; $('pRec').textContent = tit || (conta ? 'Sem título' : 'Sem conta'); $('pTit').textContent = tit || ''; $('pTit').hidden = !tit;
   document.querySelector('#menu .perfil').setAttribute('aria-label', `Perfil de ${nome}${conta && conta.verificado ? ', conta verificada' : ''}. Tocar para mudar`);
   document.querySelectorAll('.pFoto').forEach(i => poeRosto(i, meuRosto()));
   const rn = conta && conta.recordes && conta.recordes.no, ry = conta && conta.recordes && conta.recordes.yes;
@@ -2515,7 +2545,7 @@ async function buscaRanking(m, periodo = periodoRanking){
   rankings[periodo][m] = l.map(o => {
     const perfil = o.perfis || o;
     return { id:o.jogador || o.id, ms:o.ms, moedas:o.moedas, nome:perfil.nome, avatar:perfil.avatar, foto:perfil.foto,
-      verificado:perfil.influenciador ? 'influenciador' : perfil.x1 ? 'x1' : perfil.verificado,
+      verificado:perfil.verificado, verificado_azul:perfil.verificado_azul, influenciador:perfil.influenciador, x1:perfil.x1,
       titulo:perfil.titulo || (perfil.t && perfil.t.texto) || null };
   });
 }
@@ -2653,7 +2683,7 @@ const mensagem = (() => {
   function chega(m){ const id = Number(m && m.id) || 0; if (!id || !m.de || typeof m.texto !== 'string' || id <= (Number(db.get('mensagem', 0)) || 0)) return; db.set('mensagem', id); fila.push(m); if (!vez) mostra(); }
   async function mostra(){
     vez = true; let m; while ((m = fila.shift())){
-      $('gFoto').replaceChildren(fotoDe(m.de)); poeNome($('gNome'), String(m.de.nome), m.de.verificado); $('gDiz').textContent = m.texto; caixa.hidden = false; som.fx('marca');
+      $('gFoto').replaceChildren(fotoDe(m.de)); poeNome($('gNome'), String(m.de.nome), m.de); $('gDiz').textContent = m.texto; caixa.hidden = false; som.fx('marca');
       const acerta = () => caixa.classList.toggle('corre', J.modo === 'jogo' || J.modo === 'conta'); acerta(); const t = setInterval(acerta, 200);
       await new Promise(ok => { some = ok; setTimeout(ok, 6000+m.texto.length*35); }); clearInterval(t); caixa.hidden = true; await new Promise(ok => setTimeout(ok, 250)); }
     vez = false; }
@@ -2752,7 +2782,7 @@ const chat = (() => {
   function marca(nome){ const base = campo.value.trimEnd(); campo.value = (base ? base + ' ' : '') + '@' + nome + ' '; erro(); botao(); campo.focus(); }
   function linha(m){
     const li = document.createElement('li'), f = document.createElement('div'), topo = document.createElement('div'), b = document.createElement('b'), h = document.createElement('time'), p = document.createElement('p'), meu = !!conta && m.de.id === conta.id, chefe = !!(conta && conta.admin);
-    li.dataset.id = m.id; f.className = 'fala'; topo.className = 'topo'; if (meu) li.className = 'meu'; poeNome(b, m.de.nome, m.de.verificado); h.textContent = hora(m.quando); topo.append(b, h); f.append(topo);
+    li.dataset.id = m.id; f.className = 'fala'; topo.className = 'topo'; if (meu) li.className = 'meu'; poeNome(b, m.de.nome, m.de); h.textContent = hora(m.quando); topo.append(b, h); f.append(topo);
     if (!meu){ b.className = 'marca'; b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Marcar ${m.de.nome} no chat`); const usa = e => { e.stopPropagation(); e.preventDefault(); marca(m.de.nome); }; b.onclick = usa; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') usa(e); };
       if (menciona(m.texto, conta && conta.nome)){ li.classList.add('citado'); const c = document.createElement('small'); c.className = 'citou'; c.textContent = 'Te marcou'; topo.insertBefore(c, h); } }
     if (m.de.titulo){ const t = document.createElement('small'); t.className = 'tit'; t.textContent = m.de.titulo; f.append(t); }
@@ -2810,7 +2840,7 @@ function transmite(novo){
 }
 function linhaEspia(j, de){
   const li = document.createElement('li'), fala = document.createElement('div'), info = document.createElement('div'), topo = document.createElement('div'), n = document.createElement('b'), s = document.createElement('small'), bt = document.createElement('button');
-  fala.className = 'fala'; info.className = 'info'; topo.className = 'topo'; poeNome(n, j.nome, j.verificado); topo.append(n);
+  fala.className = 'fala'; info.className = 'info'; topo.className = 'topo'; poeNome(n, j.nome, j); topo.append(n);
   const vivo = de === 'mp' || !!j.correndo; s.className = vivo ? 'tit on' : 'tit'; s.textContent = de === 'mp' ? 'Ainda correndo' : j.correndo ? 'Correndo agora' : 'Fora da corrida';
   bt.className = 'btn small laranja'; bt.type = 'button'; bt.textContent = 'Spectar'; bt.setAttribute('aria-label', `Spectar ${j.nome}`); bt.onclick = () => assiste.comeca(j, de);
   info.append(topo, s); fala.append(info, bt); li.append(fotoDe(j), fala); return li;
@@ -2829,7 +2859,7 @@ const assiste = (() => {
   function comeca(j, de = 'adm'){
     if (vendo || !conta) return; irMenu(); corrida = null; tela(null); luzTela(true);
     const V = vendo = { j, de, n:0, r:null, buf:[], pg:[], mapa:new Map(), tp:0, taxa:1, estado:'', m:'', modo:'', visto:0, desde:agora(), pediu:-1e9, fora:false, erro:'', pisca:0 };
-    $('ve').hidden = false; $('veConta').hidden = true; $('veFoto').replaceChildren(fotoDe(j)); poeNome($('veNome'), j.nome, j.verificado); $('veModo').textContent = 'Ligando…'; diz(`Ligando com o jogo de ${j.nome}…`);
+    $('ve').hidden = false; $('veConta').hidden = true; $('veFoto').replaceChildren(fotoDe(j)); poeNome($('veNome'), j.nome, j); $('veModo').textContent = 'Ligando…'; diz(`Ligando com o jogo de ${j.nome}…`);
     const nome = V.nome = 'ver:'+j.id; mp.rede.entra(nome, (ev, p) => { if (vendo === V && ev === 'v') chega(V, p); }); mp.rede.pronto(nome).then(() => vendo === V && pede(true), e => { V.erro = falou(e); });
     V.renova = setInterval(() => { if (!document.hidden) pede(false); }, 8000); V.olho = setInterval(() => { if (!conta) return irMenu(); estado(V); }, 300); }
   function solta(){ const V = vendo; if (!V) return; vendo = null; clearInterval(V.renova); clearInterval(V.olho); mp.rede.larga(V.nome); codVe = null; veste(); $('ve').hidden = true; J.causa = ''; J.inv = 0; J.moedas = 0; J.t = 0; luzTela(false); }
@@ -2904,7 +2934,7 @@ const reinicio = (() => {
 // e devolve para todos TAXA vezes por segundo, direto de celular para celular (WebRTC). A corrida nunca passa pelo Supabase: ele só entrega o convite
 // e o "aperto de mão" para um celular achar o outro. Cada aparelho calcula onde os outros estão agora, com a mesma física do jogo.
 const mp = (() => {
-  const TAXA = 80, VERSAO = 3, PISTA_VERSAO = 2, MAXJ = 4, LARGADA = PASSO_LARGADA*3, CORES = ['#ffd02e','#46dcf0','#ff8d6e','#8be04e'];
+  const TAXA = 200, VERSAO = 4, PISTA_VERSAO = 2, MAXJ = 4, LARGADA = PASSO_LARGADA*3, CORES = ['#ffd02e','#46dcf0','#ff8d6e','#8be04e'];
   const SITE = /\.vercel\.app$/.test(location.hostname) ? location.origin : 'https://nico-surfes.vercel.app';
   const ms = () => performance.now(), tenta = f => { try { return f(); } catch {} };
   let sala = null;   // { id, codigo, host, souHost, gente, modo, links|link, ok, desvio, rtt }
@@ -2968,6 +2998,12 @@ const mp = (() => {
 
   /* ---- recados que chegam para mim ---- */
   function ouveMeu(ev, p){
+    if (ev === 'x1_desbloqueado'){
+      if (!conta || !p || p.ok !== true || p.jogador !== conta.id || !p.ganhou) return;
+      aviso('Você ganhou o verificado roxo!');
+      atualizaConta().catch(() => {});
+      return;
+    }
     if (ev === 'titulo_desbloqueado'){
       const id = Number(p && p.titulo_id), partida = Number(p && p.partida);
       if (!conta || !p || p.ok !== true || p.jogador !== conta.id || p.titulo !== 'THE KILL OWNER' || !Number.isInteger(id) || id < 1 || typeof p.sala !== 'string' || !Number.isInteger(partida) || partida < 1) return;
@@ -2998,7 +3034,7 @@ const mp = (() => {
   /* ---- lado do host: é o servidor ---- */
   const limpaPele = p => ({ r:p && typeof p.r === 'string' && Object.hasOwn(CODIGOS, p.r) && CODIGOS[p.r].roupa ? p.r : null, c:!!(p && p.c) });
   const minhaPele = () => ({ r:Object.keys(CODIGOS).find(k => CODIGOS[k].roupa && tem(k)) || null, c:tem('CABECAO') });
-  const cartao = () => ({ id:conta.id, nome:conta.nome, avatar:conta.avatar, foto:conta.foto, verificado:conta.verificado, titulo:conta.titulo });
+  const cartao = () => ({ id:conta.id, nome:conta.nome, avatar:conta.avatar, foto:conta.foto, verificado:conta.verificado, verificado_azul:conta.verificado_azul, influenciador:conta.influenciador, x1:conta.x1, titulo:conta.titulo });
   async function sinalHost(de, d){
     if (!sala) return;
     let L = sala.links.get(de.id);
@@ -3023,7 +3059,7 @@ const mp = (() => {
     if (!sala || !sala.souHost) return; const g = sala.gente.find(x => x.id === L.id);
     if (b){ const tipo = b.getUint8(0);
       if (tipo === 3){ const r = new DataView(new ArrayBuffer(17)); r.setUint8(0, 4); r.setFloat64(1, b.getFloat64(1)); r.setFloat64(9, ms()); L.bin(new Uint8Array(r.buffer)); }
-      else if ((tipo === 1 || tipo === 5) && g && partida && b.byteLength === 1+TAM){ partida.poses[g.vaga] = new Uint8Array(b.buffer.slice(b.byteOffset+1, b.byteOffset+1+TAM)); recebePose(g.vaga, b, 1); if (tipo === 5 && sala.links.size > 1) espalha(); }   // 5: acabou de trocar de trilho, pular ou rolar; repassa na hora
+      else if ((tipo === 1 || tipo === 5) && g && partida && b.byteLength === 1+TAM){ const tm=b.getInt32(1), sp=b.getFloat32(5), mt=(partida.posesMeta=partida.posesMeta||{})[g.vaga]; if (!mt || !(sp < mt.s-1 || sp-mt.s > (partida.cfg.velMax*3+4)*Math.max(0, tm-mt.tm)/1000+.25)){ partida.posesMeta[g.vaga]={tm, s:sp}; partida.poses[g.vaga] = new Uint8Array(b.buffer.slice(b.byteOffset+1, b.byteOffset+1+TAM)); recebePose(g.vaga, b, 1); if (tipo === 5 && sala.links.size > 1) espalha(); } }   // o servidor sabe onde cada um está e se andou: teleporte é descartado aqui   // 5: acabou de trocar de trilho, pular ou rolar; repassa na hora
       return; }
     if (o.t === 'oi') contaSala();
     else if (o.t === 'sai') tira(L.id, 'saiu da sala.');
@@ -3080,7 +3116,7 @@ const mp = (() => {
   function doHost(L, o, b){
     if (!sala || sala.link !== L) return; sala.visto = ms();
     if (b){ const tipo = b.getUint8(0);
-      if (tipo === 4){ const eu = ms(), rtt = eu-b.getFloat64(1); sala.pings.push([rtt, b.getFloat64(9)+rtt/2-eu]); if (sala.pings.length > 14) sala.pings.shift(); const m = sala.pings.reduce((a,q) => q[0] < a[0] ? q : a); sala.desvio = m[1]; sala.rtt = rtt; }
+      if (tipo === 4){ const eu = ms(), rtt = eu-b.getFloat64(1); sala.pings.push([rtt, b.getFloat64(9)+rtt/2-eu]); if (sala.pings.length > 24) sala.pings.shift(); const m = sala.pings.reduce((a,q) => q[0] < a[0] ? q : a); sala.desvio = m[1]; sala.rtt = rtt; }
       else if (tipo === 2 && partida){ const n = b.getUint8(1); if (b.byteLength !== 2+n*(1+TAM)) return; partida.pacotes++; for (let i=0,q=2;i<n;i++,q+=1+TAM) recebePose(b.getUint8(q), b, q+1); }
       return; }
     if (o.t === 'sala'){ sala.gente = o.gente || []; sala.modo = o.modo === 'yes' ? 'yes' : 'no'; sala.corre = !!o.corre; if (!sala.ok){ sala.ok = true; som.fx('marca'); } pintaSala(); }
@@ -3127,7 +3163,7 @@ const mp = (() => {
     const r = partida && partida.outros[vaga]; if (!r) return; const tm = b.getInt32(o), f = b.getUint8(o+10), u = r.fila[r.fila.length-1]; r.moedas = b.getUint16(o+8); r.fora = !!(f & FORA); if (u && tm < u.tm && !(r.fora && !(u.f & FORA))) return;
     const p = { tm:r.fora && u ? Math.max(tm, u.tm+1) : tm, s:b.getFloat32(o+4), f, a:new Uint8Array(NJ), p:new Float32Array(NP+3) }; let q = o+11; for (let i=0;i<NJ;i++) p.a[i] = b.getUint8(q++); for (let i=0;i<NP;i++, q+=2) p.p[i] = b.getInt16(q)/1000; for (let i=0;i<3;i++) p.p[NP+i] = b.getUint8(q++)/100;
     p.em = p.tm-b.getUint8(q); p.pista = Math.min(2, b.getUint8(q+1)); p.vy = b.getInt16(q+2)/100; p.piso = b.getInt16(q+4)/1000; p.x = b.getInt16(q+6)/1000; p.y = b.getInt16(q+8)/1000;
-    r.fila.push(p); if (r.fila.length > 16) r.fila.shift(); r.tm = tm; r.chegou++; }
+    r.fila.push(p); if (r.fila.length > 64) r.fila.shift(); r.tm = tm; r.chegou++; }
   // onde ele está agora: continua o movimento a partir da última posição que chegou, com as mesmas contas de `simula`
   function preve(u, agora){
     if (u.f & FORA) return { x:u.p[0], y:u.p[1], s:u.s }; const d = clamp(agora-u.em, 0, 900)/1000, alvo = px(u.pista); let x = u.x, y = u.y, vy = u.vy, ar = !(u.f & CHAO);
@@ -3179,7 +3215,7 @@ const mp = (() => {
     if (!sala || !Array.isArray(m.gente) || !m.gente.some(g => g.id === conta.id)) return;
     if (m.pista !== PISTA_VERSAO){ if (!sala.souHost) perdeu('A sala usa uma versão diferente da pista. Atualize o jogo e tente de novo.'); return; }
     encerra(); if (J.modo !== 'menu') irMenu(); $('convite').hidden = true;
-    const minha = cfgNova || cfg, c = cfgLimpa(m.cfg), p = partida = { n:m.n, seed:m.seed|0, pista:m.pista, modo:m.modo === 'yes' ? 'yes' : 'no', t0:m.em-sala.desvio, cfg:c, antes:minha, difere:JSON.stringify(c) !== JSON.stringify(cfgLimpa(minha)), gente:m.gente.slice(0, MAXJ), eu:m.gente.find(g => g.id === conta.id).vaga, outros:{}, res:{}, poses:{}, acabou:false, vai:false, linha:0, tt:0, ss:0, hud:0, abre:1, pacotes:0, solta:'' };
+    const minha = cfgNova || cfg, c = cfgLimpa(m.cfg), p = partida = { n:m.n, seed:m.seed|0, pista:m.pista, modo:m.modo === 'yes' ? 'yes' : 'no', t0:m.em-sala.desvio, cfg:c, antes:minha, difere:JSON.stringify(c) !== JSON.stringify(cfgLimpa(minha)), gente:m.gente.slice(0, MAXJ), eu:m.gente.find(g => g.id === conta.id).vaga, salaId:sala.id, outros:{}, res:{}, poses:{}, posesMeta:{}, acabou:false, vai:false, linha:0, tt:0, ss:0, hud:0, abre:1, pacotes:0, solta:'' };
     let i = 0; for (const g of p.gente) if (g.vaga !== p.eu){ const B = boneco(i++); vesteOutro(B, g); p.outros[g.vaga] = { B, fila:[], ex:0, ey:0, moedas:0, tm:0, chegou:0, fora:false }; }
     modo = vista = p.modo; recorde = meuRecorde(); pintaModos(); status('Preparar…');
     setTimeout(() => { if (partida !== p) return; cfg = c; p.vai = true; jogar(); pintaHud(); $('mpHud').hidden = false; }, Math.max(0, p.t0-LARGADA-ms()));
@@ -3216,10 +3252,22 @@ const mp = (() => {
         tenta(0);
       }
     }
+    // Nathan/NICO mortos no 1v1: quem ficou vivo ganha o verificado roxo (só 1 vez; se já tiver, não ganha de novo)
+    if (sala && conta && (conta.id === NICO_OWNER || conta.id === NATHAN_MP) && !o.saiu && !partida.roxoRegistrada){
+      const s = sala, p = partida, outro = p.gente.find(g => g.id !== conta.id);
+      const outroMorto = outro && ((p.res[outro.vaga] && p.res[outro.vaga].fora) || (p.outros[outro.vaga] && p.outros[outro.vaga].fora));
+      if (p.gente.length === 2 && outro && !outroMorto){
+        const tenta = tentativa => {
+          if (sala !== s || partida !== p || p.roxoRegistrada) return;
+          rpc('mp_roxo_1v1_morreu', { p_sala:s.id, p_partida:p.n }).then(() => { if (partida === p) p.roxoRegistrada = true; }).catch(() => { if (tentativa < 5) setTimeout(() => tenta(tentativa+1), 500); });
+        };
+        tenta(0);
+      }
+    }
     if (!sala){ partida.res[partida.eu] = { ...o, fora:true }; partida.acabou = true; return; }
     if (sala.souHost) anota(partida.eu, o); else { partida.res[partida.eu] = { ...o, fora:true }; partida.meu = o; sala.link.manda(o); }
   }
-  function recebePlacar(m){ const p = partida; if (!p || m.n !== p.n) return; for (const g of p.gente){ const q = m.res[g.vaga]; if (!q) continue; if (q.fora && !(p.res[g.vaga] && p.res[g.vaga].fora) && g.vaga !== p.eu){ if (J.modo === 'jogo' && !(p.gente.length === 2 && g.id === NICO_OWNER && !q.saiu)) aviso(q.saiu ? `${g.nome} saiu` : `${g.nome} caiu!`); } p.res[g.vaga] = q; if (p.outros[g.vaga]) p.outros[g.vaga].fora = true; } if (m.acabou) p.acabou = true; pintaHud(); if (!$('mpFim').hidden) pintaFimMp(); }
+    function recebePlacar(m){ const p = partida; if (!p || m.n !== p.n) return; for (const g of p.gente){ const q = m.res[g.vaga]; if (!q) continue; if (q.fora && !(p.res[g.vaga] && p.res[g.vaga].fora) && g.vaga !== p.eu){ if (J.modo === 'jogo' && !(p.gente.length === 2 && g.id === NICO_OWNER && !q.saiu)) aviso(q.saiu ? `${g.nome} saiu` : `${g.nome} caiu!`); } p.res[g.vaga] = q; if (p.outros[g.vaga]) p.outros[g.vaga].fora = true; } if (m.acabou) p.acabou = true; pintaHud(); if (!$('mpFim').hidden) pintaFimMp(); }
   const sumiu = () => { if (partida && J.modo === 'jogo') fim('saiu'); };
 
   /* ---- batida do servidor: TAXA vezes por segundo ---- */
@@ -3233,7 +3281,7 @@ const mp = (() => {
   function bateServidor(){
     if (!sala) return; const agora = ms(), p = partida;
     if (p && p.vai && !p.acabou){ if (document.hidden) sumiu(); if (sala.souHost) espalha(); else sala.link.bin(minha(1)); }
-    if (!sala.souHost && agora-ping > 200){ ping = agora; const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 3); b.setFloat64(1, ms()); sala.link.bin(new Uint8Array(b.buffer)); }
+    if (!sala.souHost && agora-ping > 50){ ping = agora; const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 3); b.setFloat64(1, ms()); sala.link.bin(new Uint8Array(b.buffer)); }
     if (agora-segundo > 1000){ segundo = agora;
       if (sala.souHost) sala.links.forEach(L => { const s = agora-L.visto; if (s > (partida && !partida.acabou ? 12000 : 30000)) tira(L.id, 'caiu da sala.', true); });
       else { const L = sala.link; if (p && p.meu && !p.acabou) L.manda(p.meu); if (L && L.aberto && agora-sala.visto > 4000) ligaNoHost(); }
@@ -3246,7 +3294,7 @@ const mp = (() => {
   function recebeConvite(c){ if (naoPerturbe){ limpaConvites(); return; } if (!c || !c.id || !c.de) return; const fim = ms()+Math.min(120, Number(c.resta) || 0)*1000; if (vistos.has(c.id) && fim-vistos.get(c.id) < 5000) return; vistos.set(c.id, fim); convites.set(c.id, { ...c, fim }); mostraConvite(); }
   const livre = () => !vendo && !partida && !ocupado && (J.modo === 'menu' || J.modo === 'pausa' || J.modo === 'fim') && $('conta').hidden && $('entrada').hidden;
   function mostraConvite(){ if (naoPerturbe){ limpaConvites(); return; } const agora = ms(); for (const [id,c] of convites) if (c.fim < agora || (sala && sala.host.id === c.de.id)) convites.delete(id); if (mostrando && !convites.has(mostrando)){ mostrando = null; $('convite').hidden = true; } if (!livre()){ $('convite').hidden = true; mostrando = null; return; }
-    const c = [...convites.values()].pop(); if (!c) return; if (mostrando !== c.id){ mostrando = c.id; const f = $('iFoto'); f.replaceChildren(fotoDe(c.de)); poeNome($('iNome'), c.de.nome, c.de.verificado, true); $('convite').hidden = false; som.init(); som.fx('marca'); if (vibrar && navigator.vibrate) navigator.vibrate([60,60,60]); } $('iTempo').style.setProperty('--p', clamp((c.fim-agora)/120000, 0, 1)); }
+    const c = [...convites.values()].pop(); if (!c) return; if (mostrando !== c.id){ mostrando = c.id; const f = $('iFoto'); f.replaceChildren(fotoDe(c.de)); poeNome($('iNome'), c.de.nome, c.de, true); $('convite').hidden = false; som.init(); som.fx('marca'); if (vibrar && navigator.vibrate) navigator.vibrate([60,60,60]); } $('iTempo').style.setProperty('--p', clamp((c.fim-agora)/120000, 0, 1)); }
   async function responde(sim){ const id = mostrando; if (!id) return; convites.delete(id); mostrando = null; $('convite').hidden = true; if (!sim) return rpc('mp_responde', { p_convite:id, p_aceita:false }).catch(() => {}); await comSala(() => rpc('mp_responde', { p_convite:id, p_aceita:true })); }
   $('iSim').onclick = () => responde(true); $('iNao').onclick = () => responde(false);
 
@@ -3292,7 +3340,7 @@ const mp = (() => {
   function pintaSala(){ if (!sala) return; const s = sala, host = s.souHost, corre = host ? !!(partida && !partida.acabou) : s.corre; $('sCod').textContent = s.codigo; $('sala').classList.toggle('convidado', !host);
     document.querySelectorAll('[data-smodo]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.smodo === s.modo); b.disabled = !host; });
     const vagas = []; let livres = 0; for (let v=0; v<MAXJ; v++){ const g = s.gente.find(x => x.vaga === v) || (v === 0 && !s.ok ? { ...s.host, vaga:0 } : null), li = el('li'); if (!g){ livres++; continue; }
-      li.style.setProperty('--cor', CORES[v]); const n = el('div','n'), b = el('span'); poeNome(b, g.nome, g.verificado); n.append(b); const sub = v === 0 ? 'Host' : g.titulo || ''; if (sub) n.append(el('small','',sub)); li.append(fotoDe(g), n); if (g.id === conta.id) li.classList.add('eu');
+      li.style.setProperty('--cor', CORES[v]); const n = el('div','n'), b = el('span'); poeNome(b, g.nome, g); n.append(b); const sub = v === 0 ? 'Host' : g.titulo || ''; if (sub) n.append(el('small','',sub)); li.append(fotoDe(g), n); if (g.id === conta.id) li.classList.add('eu');
       if (host && v){ const x = el('button','x'); x.type = 'button'; x.setAttribute('aria-label', `Tirar ${g.nome} da sala`); x.innerHTML = X; confirma(x, 'Tirar?', async () => { tira(g.id, 'foi tirado da sala.', true); }); li.append(x); } vagas.push(li); }
     if (livres && s.ok) vagas.push(el('li','livre', livres === 1 ? 'Mais 1 vaga livre' : `Mais ${livres} vagas livres`));
     $('sGente').replaceChildren(...vagas); $('sGente').setAttribute('aria-label', `Jogadores: ${s.gente.length} de ${MAXJ}`);
@@ -3302,7 +3350,7 @@ const mp = (() => {
   let fmChave = null;
   function pintaFimMp(){ const p = partida; if (!p) return; const sim = yes(), agora = Math.max(0, Math.floor(ms()-p.t0)); const l = p.gente.map(g => { const q = p.res[g.vaga], r = p.outros[g.vaga]; return { g, fora:!!(q && q.fora), saiu:!!(q && q.saiu), ms:q && q.fora ? q.ms : agora, moedas:q && q.fora ? q.moedas : r ? r.moedas : 0 }; }).sort((a,b) => sim ? b.moedas-a.moedas || b.ms-a.ms : b.ms-a.ms), fim = p.acabou || !!p.solta;
     $('fmTit').textContent = !fim ? CAUSA[J.causa] : l[0].g.vaga === p.eu ? 'Você venceu!' : `${l[0].g.nome} venceu!`; $('fmSub').textContent = p.solta || (!fim ? 'Esperando quem ainda está correndo…' : ''); $('fmSub').hidden = !$('fmSub').textContent;
-    $('fmLista').className = 'rank'+(sim ? ' yes' : ''); $('fmLista').replaceChildren(...l.map((q,i) => { const li = el('li', q.g.vaga === p.eu ? 'me' : ''); const n = el('span','n'); poeNome(n, q.g.nome, q.g.verificado); n.append(el('small','', !q.fora ? 'Correndo' : q.saiu ? 'Saiu' : sim ? fmt(q.ms) : 'Caiu')); li.append(el('span','p',i+1), fotoDe(q.g), n, el('span','s', sim ? num(q.moedas) : fmt(q.ms))); return li; }));
+    $('fmLista').className = 'rank'+(sim ? ' yes' : ''); $('fmLista').replaceChildren(...l.map((q,i) => { const li = el('li', q.g.vaga === p.eu ? 'me' : ''); const n = el('span','n'); poeNome(n, q.g.nome, q.g); n.append(el('small','', !q.fora ? 'Correndo' : q.saiu ? 'Saiu' : sim ? fmt(q.ms) : 'Caiu')); li.append(el('span','p',i+1), fotoDe(q.g), n, el('span','s', sim ? num(q.moedas) : fmt(q.ms))); return li; }));
     const host = sala && sala.souHost; $('fmDeNovo').hidden = !host; $('fmDeNovo').disabled = !fim || (sala && sala.gente.length < 2); $('fmSala').disabled = !fim && !!sala; $('fmSala').textContent = sala ? 'Voltar para a sala' : 'Menu'; $('fmHost').hidden = !sala || !fim || host; const vivos = fim ? [] : p.gente.filter(g => g.vaga !== p.eu && !(p.res[g.vaga] && p.res[g.vaga].fora)), chave = p.n+':'+vivos.map(g => g.id).join();
     if (chave !== fmChave){ fmChave = chave; $('fmEspia').replaceChildren(...vivos.map(g => linhaEspia(g, 'mp'))); $('fmVivosBox').hidden = !vivos.length; }
     if (fim) clearInterval(relFim); }
@@ -3317,7 +3365,7 @@ const mp = (() => {
   let relOn = 0; function marcaConvidado(id, v){ if (sala && sala.chamados){ sala.chamados[id] = v; if (!$('convida').hidden) pintaOnline(); } }
   let online = null; async function buscaOnline(){ try { online = await rpc('mp_online'); $('oErro').hidden = true; } catch (e){ $('oErro').textContent = falou(e); $('oErro').hidden = false; } if (!$('convida').hidden) pintaOnline(); else clearInterval(relOn); }
   function pintaOnline(){ if (!sala) return; const l = (online || []).filter(j => !sala.gente.some(g => g.id === j.id)); $('oVazio').hidden = l.length > 0; $('oVazio').textContent = online ? 'Ninguém mais está com o jogo aberto agora. Mande o link da sala para seus amigos.' : 'Procurando jogadores…';
-    $('oLista').replaceChildren(...l.map(j => { const li = el('li'), n = el('div','n'), b = el('span'), v = sala.chamados[j.id], bt = el('button','', v === 'chamado' ? 'Chamado' : 'Convidar'); poeNome(b, j.nome, j.verificado); n.append(b, el('small','', v === 'recusou' ? 'Não quis agora' : j.correndo ? 'Está correndo' : j.na_sala ? 'Está em outra sala' : 'Livre')); bt.type = 'button'; bt.disabled = v === 'chamado'; bt.setAttribute('aria-label', `Convidar ${j.nome}`);
+    $('oLista').replaceChildren(...l.map(j => { const li = el('li'), n = el('div','n'), b = el('span'), v = sala.chamados[j.id], bt = el('button','', v === 'chamado' ? 'Chamado' : 'Convidar'); poeNome(b, j.nome, j); n.append(b, el('small','', v === 'recusou' ? 'Não quis agora' : j.correndo ? 'Está correndo' : j.na_sala ? 'Está em outra sala' : 'Livre')); bt.type = 'button'; bt.disabled = v === 'chamado'; bt.setAttribute('aria-label', `Convidar ${j.nome}`);
       bt.onclick = async () => { marcaConvidado(j.id, 'chamado'); const s = sala; try { await rpc('mp_convida', { p_para:j.id }); setTimeout(() => { if (sala === s && s.chamados[j.id] === 'chamado'){ delete s.chamados[j.id]; if (!$('convida').hidden) pintaOnline(); } }, 15000); } catch (e){ marcaConvidado(j.id); $('oErro').textContent = explica(e); $('oErro').hidden = false; } }; li.append(fotoDe(j), n, bt); return li; })); }
   $('sConvida').onclick = () => { if (!sala) return; $('oErro').hidden = true; tela('convida'); pintaOnline(); buscaOnline(); clearInterval(relOn); relOn = setInterval(buscaOnline, 6000); }; $('oVolta').onclick = () => { clearInterval(relOn); if (sala){ tela('sala'); pintaSala(); } else tela('menu'); };
 

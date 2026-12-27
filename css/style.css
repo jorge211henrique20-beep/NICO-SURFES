@@ -63,7 +63,7 @@ svg.i{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:3;st
 #adm .adm-categoria-btn{min-width:0;min-height:3rem;padding:.65rem .5rem;border:3px solid var(--ink);border-radius:.9rem;background:#142052;color:#fff;font:inherit;font-weight:900;line-height:1.15;text-align:center;cursor:pointer}
 #adm .adm-categoria-btn[aria-expanded=true]{background:var(--sun);color:var(--ink);box-shadow:inset 0 0 0 3px #fff6c4}
 #adm .adm-categoria-btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-#admCategoriaVerificados .selo-tipos{margin-bottom:.8rem}#admCategoriaVerificados .selo-tipos button[data-selo=influenciador][aria-pressed=true]{background:linear-gradient(#ff6a5c,#d61f26);color:#fff}#admCategoriaVerificados .selo-tipos button[data-selo=x1][aria-pressed=true]{background:linear-gradient(#b45cff,#7b1fd0);color:#fff}
+#admCategoriaVerificados .selo-tipos{margin-bottom:.8rem}#admCategoriaVerificados .selo-tipos button[data-selo=influenciador][aria-pressed=true]{background:linear-gradient(#ff6a5c,#d61f26);color:#fff}#admCategoriaVerificados .selo-tipos button[data-selo=x1][aria-pressed=true]{background:linear-gradient(#b45cff,#7b1fd0);color:#fff}#admCategoriaVerificados .selo-tipos button[data-selo=verificado][aria-pressed=true]{background:linear-gradient(#38b6ff,#1273e6);color:#fff}
 #adm .adm-categoria{margin:0 0 1rem;padding:1rem;border:2px solid rgb(95 127 221/.65);border-radius:1.25rem;background:rgb(13 22 64/.32)}
 #adm .adm-categoria:last-of-type{margin-bottom:0}
 #adm .adm-categoria h3.sub{margin-top:0}
@@ -366,7 +366,7 @@ ol.rank .x{width:2.4rem;height:2.4rem}
 /* selo de verificado */
 .fim{white-space:nowrap}.selo{display:inline-block;width:1.24em;height:1.24em;margin-left:.24em;line-height:0;vertical-align:-.25em}.selo svg{display:block;width:100%;height:100%;overflow:visible}
 .selo path{fill:none;stroke-linecap:round;stroke-linejoin:round}.selo .f{fill:#1fa2ff;stroke:var(--ink);stroke-width:2}.selo .b{stroke:#9be0ff;stroke-width:1.500}.selo .v{stroke:#fff;stroke-width:3}
-.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}
+.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}.fim .selo+.selo{margin-left:.14em}
 ol.rank .selo{width:1.52em;height:1.52em;vertical-align:-.4em}.nomeG{white-space:normal}
 #menu .perfil .fim{display:flex;align-items:center;white-space:nowrap!important}#menu .perfil .txt{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 .12em;margin-left:-.12em}#menu .perfil .selo{flex:none;margin-left:.12em}
 @media(max-width:400px){#menu .perfil:has(.selo) .lapis{display:none}}
