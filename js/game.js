@@ -43,9 +43,10 @@ let naoPerturbe = false;   // preferência da conta: bloqueia convites, sem bloq
 let contaVersao = 0, consultaConta = 0;
 if (!sessao || typeof sessao.a !== 'string' || typeof sessao.r !== 'string' || !Number.isFinite(sessao.exp)) sessao = null;
 
-const PADRAO = { velInicial:17, velMax:38, aceleracao:5, moedas:5, trensMoveis:true };
+const PADRAO = { velInicial:17, velMax:38, aceleracao:5, moedas:5, trensMoveis:true, chatFechado:false, chatModo:'todos' };
 let cfg = { ...PADRAO, ...db.get('cfg', {}) };
 if (!db.get('ritmo2', false)){ db.set('ritmo2', true); if (cfg.velInicial === 14 && cfg.velMax === 33 && cfg.aceleracao === 4){ Object.assign(cfg, { velInicial:PADRAO.velInicial, velMax:PADRAO.velMax, aceleracao:PADRAO.aceleracao }); db.set('cfg', cfg); } }   // quem usava o ritmo antigo de fábrica passa para o novo
+const modoChatDe = c => ['todos','adm','influenciador','fechado'].includes(c && c.chatModo) ? c.chatModo : (c && c.chatFechado ? 'fechado' : 'todos');
 // Dois modos: "no" (encostar em moeda acaba a corrida, vale o tempo) e "yes" (moeda é ponto). Cada um tem ranking e recorde próprios.
 // Códigos do botão "Códigos". Para criar outro, copie uma linha: a chave é o que o jogador digita (maiúsculas, sem acento nem espaço).
 // roupa: [jaqueta, boné e tênis, calça]. As skins são apenas cosméticas.
@@ -1953,7 +1954,7 @@ function confirma(b, txt, faz){ const antes = b.innerHTML; let t; b.onclick = as
 // selo de conta verificada: só o banco decide quem tem (perfis.verificado)
 function poeNome(el, nome, selo, umaLinha){ el.textContent = nome; if (!selo) return; const i = umaLinha ? 0 : nome.lastIndexOf(' ')+1, fim = document.createElement('span'), txt = document.createElement('span');
   txt.className = 'txt'; txt.textContent = nome.slice(i); fim.className = 'fim'; if (nome.length-i > 11) fim.style.whiteSpace = 'normal'; fim.append(txt); el.replaceChildren(nome.slice(0, i), fim);   // o selo nunca se separa da última palavra
-  const v = document.createElement('span'), inf = selo === 'influenciador'; v.className = inf ? 'selo inf' : 'selo'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', inf ? 'Influenciador' : 'Conta verificada'); v.title = inf ? 'Influenciador' : 'Conta verificada'; v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>'; fim.append(v); }
+  const v = document.createElement('span'), inf = selo === 'influenciador', x1 = selo === 'x1'; v.className = inf ? 'selo inf' : x1 ? 'selo x1' : 'selo'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', inf ? 'Influenciador' : x1 ? 'Verificado X1' : 'Conta verificada'); v.title = inf ? 'Influenciador' : 'Conta verificada'; v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>'; fim.append(v); }
 function linhas(ol, apagar, periodo = periodoRanking){
   const deQuem = vista; ol.classList.toggle('yes', vista === 'yes'); ol.replaceChildren(...rankings[periodo][vista].map((r,i) => { const li = document.createElement('li'), a = (c,t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
     a('p', i+1); li.append(fotoDe(r)); a('n', ''); poeNome(li.lastChild, r.nome, r.verificado); if (r.titulo){ const t = document.createElement('small'); t.textContent = r.titulo; li.lastChild.append(t); } a('s', vista === 'yes' ? num(r.moedas) : fmt(r.ms)); if (conta && r.id === conta.id) li.className = 'me';
@@ -2091,10 +2092,14 @@ function pintaAdm(){
     const l = document.createElement('label'); l.textContent = nome; l.htmlFor = 's-'+k; const i = document.createElement('input'); i.id = 's-'+k; d.append(l);
     if (f){ const o = document.createElement('output'); Object.assign(i, { type:'range', min, max, step:passo, value:cfg[k] }); o.textContent = f(cfg[k]); i.oninput = () => { cfg[k] = +i.value; o.textContent = f(cfg[k]); salvaCfg(); }; d.append(o, i); }
     else { i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; salvaCfg(); }; d.append(i); } return d; }));
+  const modoChatCfg = modoChatDe(cfg);
+  $('aChatFechado').setAttribute('aria-checked', modoChatCfg === 'fechado');
+  $('aChatEstado').textContent = modoChatCfg === 'fechado' ? 'Chat fechado no momento.' : modoChatCfg === 'adm' ? 'Só o ADM e o dono podem mandar mensagens.' : modoChatCfg === 'influenciador' ? 'Só influencer, ADM e o dono podem mandar mensagens.' : 'Chat aberto para todos.';
   pintaListaAdm(); const v = vista; buscaRanking(v, 'geral').then(() => { if (vista === v && !$('adm').hidden) pintaListaAdm(); }, e => avisaAdm(falou(e), true));
 }
 function pintaListaAdm(){ pintaModos(); linhas($('aLista'), true, 'geral'); $('aVazio').hidden = rankings.geral[vista].length > 0; }
 $('aPadrao').onclick = () => { cfg = { ...PADRAO }; salvaCfg(); pintaAdm(); };
+$('aChatFechado').onclick = () => { const fechadoAgora = modoChatDe(cfg) === 'fechado'; cfg.chatModo = fechadoAgora ? 'todos' : 'fechado'; cfg.chatFechado = !fechadoAgora; salvaCfg(); pintaAdm(); };
 // títulos: o dono cria, toca em um e escolhe quem ganha. Cada jogador pode ter vários e usa um por vez (tela Títulos, no Perfil)
 let titulos = [], tSel = null, tBuscaN = 0, tEspera = 0;
 function avisaTit(t, erro){ const e = $('tMsg'); e.hidden = !t; e.textContent = t || ''; e.className = erro ? 'err' : 'ok'; }
@@ -2107,27 +2112,40 @@ function pintaTitulos(){
 async function pintaJogadores(){
   const vez = ++tBuscaN, q = $('tBusca').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, ''), ul = $('tLista'), nota = t => { const li = document.createElement('p'); li.className = 'note'; li.textContent = t; ul.replaceChildren(li); };
   if (!ul.children.length) nota('Carregando…'); let l;
-  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,titulo,titulos_jogador(titulo)&order=nome&limit=50'+(q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : '')); } catch (e){ if (vez === tBuscaN) nota(falou(e)); return; }
+  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo,titulos_jogador(titulo)&order=nome&limit=50'+(q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : '')); } catch (e){ if (vez === tBuscaN) nota(falou(e)); return; }
   if (vez !== tBuscaN) return; if (!l.length) return nota('Nenhum jogador com esse nome.');
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('button'), meus = j.titulos_jogador || [], tem = meus.some(t => t.titulo === tSel), dele = titulos.find(t => t.id === j.titulo);
-    n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.verificado); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
+    n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.x1 ? 'x1' : j.verificado); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc(tem ? 'adm_tira_titulo' : 'adm_da_titulo', { p_jogador:j.id, p_titulo:tSel }); avisaTit(tem ? `${j.nome} não tem mais esse título.` : `${j.nome} ganhou o título!${dele ? ' Agora pode escolher no Perfil, em Títulos.' : ''}`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaTit(falou(e), true); } await pintaJogadores(); b.disabled = false; };
     li.append(fotoDe(j), d, b); return li; }));
 }
 $('tBusca').addEventListener('input', () => { clearTimeout(tEspera); tEspera = setTimeout(pintaJogadores, 300); });
-// selo de influencer (vermelho): o dono procura um jogador e dá ou tira. Sem busca, mostra quem já tem
-let iBuscaN = 0, iEspera = 0;
+// selos vermelho (influencer) e roxo (X1): o dono escolhe o tipo nos botões, procura o jogador e dá ou tira
+let iBuscaN = 0, iEspera = 0, seloTipo = 'influenciador';
+const SELOS = {
+  influenciador: { campo:'influenciador', frase:'selo de influencer', ninguem:'Ninguém tem o selo de influencer ainda.' },
+  x1: { campo:'x1', frase:'selo roxo de X1', ninguem:'Ninguém tem o selo roxo de X1 ainda.' }
+};
+function pintaSeloTipo(){
+  document.querySelectorAll('#admCategoriaVerificados [data-selo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.selo === seloTipo ? 'true' : 'false'));
+  const s = SELOS[seloTipo];
+  $('iAjuda').textContent = seloTipo === 'x1' ? 'Gerencie o selo roxo de X1. Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.' : 'Gerencie o selo de influencer (vermelho). Procure o jogador e toque em Dar ou Tirar. Sem procurar, aparece quem já tem.';
+  $('iBusca').setAttribute('aria-label', `Procurar jogador para o ${s.frase}`);
+}
+document.querySelectorAll('#admCategoriaVerificados [data-selo]').forEach(b => b.addEventListener('click', () => { if (seloTipo === b.dataset.selo) return; seloTipo = b.dataset.selo; pintaSeloTipo(); pintaInfl(); }));
 function avisaInfl(t, erro){ const e = $('iMsg'); e.hidden = !t; e.textContent = t || ''; e.className = erro ? 'err' : 'ok'; }
-function abreInfl(){ avisaInfl(); $('iBusca').value = ''; pintaInfl(); }
+function abreInfl(){ avisaInfl(); $('iBusca').value = ''; pintaSeloTipo(); pintaInfl(); }
 async function pintaInfl(){
-  const vez = ++iBuscaN, q = $('iBusca').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, ''), ul = $('iLista'), nota = t => { const li = document.createElement('p'); li.className = 'note'; li.textContent = t; ul.replaceChildren(li); };
+  const vez = ++iBuscaN, tipo = seloTipo, s = SELOS[tipo], q = $('iBusca').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, ''), ul = $('iLista'), nota = t => { const li = document.createElement('p'); li.className = 'note'; li.textContent = t; ul.replaceChildren(li); };
   nota('Carregando…'); let l;
-  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador&order=nome&limit=50' + (q ? '&nome=ilike.' + encodeURIComponent('*' + q + '*') : '&influenciador=eq.true')); } catch (e){ if (vez === iBuscaN) nota(falou(e)); return; }
-  if (vez !== iBuscaN) return; if (!l.length) return nota(q ? 'Nenhum jogador com esse nome.' : 'Ninguém tem o selo de influencer ainda.');
-  ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('button'), tem = !!j.influenciador;
-    n.className = 'n'; poeNome(n, j.nome, tem ? 'influenciador' : j.verificado); s.textContent = tem ? 'Tem o selo de influencer' : 'Sem selo de influencer'; d.append(n, s);
-    b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o selo de influencer de' : 'Dar o selo de influencer para'} ${j.nome}`);
-    b.onclick = async () => { b.disabled = true; try { await rpc('adm_selo_influencer', { p_jogador:j.id, p_on:!tem }); avisaInfl(tem ? `${j.nome} não tem mais o selo.` : `${j.nome} ganhou o selo de influencer!`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaInfl(falou(e), true); } await pintaInfl(); b.disabled = false; };
+  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo&order=nome&limit=50' + (q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : `&${s.campo}=eq.true`)); } catch (e){ if (vez === iBuscaN) nota(falou(e)); return; }
+  if (vez !== iBuscaN) return; if (!l.length) return nota(q ? 'Nenhum jogador com esse nome.' : s.ninguem);
+  ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s2 = document.createElement('small'), b = document.createElement('button'), tem = !!j[s.campo];
+    n.className = 'n'; poeNome(n, j.nome, j.influenciador ? 'influenciador' : j.x1 ? 'x1' : j.verificado);
+    const selos = [j.influenciador ? 'Tem selo de influencer' : null, j.x1 ? 'Tem selo roxo de X1' : null].filter(Boolean);
+    s2.textContent = selos.length ? selos.join(' · ') : 'Sem selo'; d.append(n, s2);
+    b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar' : 'Dar'} ${s.frase} ${tem ? 'de' : 'para'} ${j.nome}`);
+    b.onclick = async () => { b.disabled = true; try { await rpc('adm_selo', { p_jogador:j.id, p_tipo:tipo, p_on:!tem }); avisaInfl(tem ? `${j.nome} não tem mais o ${s.frase}.` : `${j.nome} ganhou o ${s.frase}!`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaInfl(falou(e), true); } await pintaInfl(); b.disabled = false; };
     li.append(fotoDe(j), d, b); return li; }));
 }
 $('iBusca').addEventListener('input', () => { clearTimeout(iEspera); iEspera = setTimeout(pintaInfl, 300); });
@@ -2202,7 +2220,7 @@ async function escolheRosto(a){
   const antes = avatar; erroFoto(); guardaRosto(a); if (!conta) return;
   try { await mudaRosto(a); } catch (e){ guardaRosto(antes); if (!$('perfil').hidden) pintaFotos($('pFotos')); erroFoto(e.codigo === '23514' ? 'O dono do jogo não deixa mais esta conta usar foto.' : falou(e)); }
 }
-function abrePerfil(){ erroFoto(); $('pErro').hidden = true; pintaPerfil(); pintaFotos($('pFotos')); tela('perfil'); if (conta && sessao) carregaEmailPerfil(); }
+function abrePerfil(){ erroFoto(); $('pErro').hidden = true; pintaPerfil(); fechaEditaSenha(); mostraEmailVer(); pintaFotos($('pFotos')); tela('perfil'); if (conta && sessao) carregaEmailPerfil(); }
 // títulos do jogador: toca em um para usar. A lista vem do banco toda vez que a tela abre
 let mChega = Promise.resolve(), mSalva = false;
 function erroTit(t){ $('mErro').textContent = t || ''; $('mErro').hidden = !t; }
@@ -2227,13 +2245,30 @@ function msgConta(erro, texto){
   e.textContent = erro || ''; e.hidden = !erro;
   o.textContent = texto || ''; o.hidden = !texto;
 }
+function mostraEmailVer(){
+  $('pEmailTxt').textContent = emailSalvo;
+  $('pEmailVer').hidden = !emailSalvo;
+  $('pEmailForm').hidden = !!emailSalvo;
+  $('pCancelaEmail').hidden = !emailSalvo;
+}
+function abreEditaEmail(){
+  msgConta();
+  $('pEmailVer').hidden = true; $('pEmailForm').hidden = false; $('pCancelaEmail').hidden = !emailSalvo;
+  $('pEmail').value = emailSalvo;
+  setTimeout(() => { $('pEmail').focus(); $('pEmail').select(); }, 0);
+}
+$('pEditaEmail').onclick = abreEditaEmail;
+$('pCancelaEmail').onclick = () => { msgConta(); $('pEmail').value = emailSalvo; mostraEmailVer(); };
 async function carregaEmailPerfil(){
   const dono = conta && conta.id; if (!dono || !sessao) return;
   try {
     const u = await comConta('/auth/v1/user');
     if (!u || !conta || conta.id !== dono || $('perfil').hidden) return;
-    const mostrar = u.new_email || (u.email && !String(u.email).endsWith('@nicosurfes.invalid') ? u.email : '');
-    if (document.activeElement !== $('pEmail')) $('pEmail').value = mostrar || '';
+    emailSalvo = String(u.new_email || (u.email && !String(u.email).endsWith('@nicosurfes.invalid') ? u.email : '') || '').toLowerCase();
+    if (document.activeElement !== $('pEmail')){
+      $('pEmail').value = emailSalvo;
+      mostraEmailVer();
+    }
   } catch {}
 }
 $('pSalvaEmail').onclick = async () => {
@@ -2246,7 +2281,7 @@ $('pSalvaEmail').onclick = async () => {
   try {
     const salvo = await rpc('troca_email_conta', { p_email:em });
     if (!conta || conta.id !== dono) return;
-    $('pEmail').value = String(salvo || em).toLowerCase();
+    emailSalvo = String(salvo || em).toLowerCase(); $('pEmail').value = emailSalvo; mostraEmailVer();
     msgConta('', 'E-mail salvo. Se esquecer a senha, dá para recuperar por ele na tela de entrar.');
   } catch (e) {
     if (conta && conta.id === dono) msgConta(e.codigo === '23505' ? 'Esse e-mail já está em outra conta.' : e.message === 'email invalido' ? 'Escreva um e-mail válido.' : falou(e));
@@ -2254,6 +2289,14 @@ $('pSalvaEmail').onclick = async () => {
 };
 function olhoPerfil(inp, btn, v){ inp.type = v ? 'text' : 'password'; btn.setAttribute('aria-pressed', v); btn.setAttribute('aria-label', v ? 'Esconder senha' : 'Mostrar senha'); }
 for (const [campo, botao] of [['pNovaSenha', 'pOlho1'], ['pConfirmaSenha', 'pOlho2']]) $(botao).onclick = () => olhoPerfil($(campo), $(botao), $(campo).type === 'password');
+function abreEditaSenha(){ msgConta(); $('pSenhaVer').hidden = true; $('pSenhaForm').hidden = false; setTimeout(() => $('pNovaSenha').focus(), 0); }
+function fechaEditaSenha(){
+  $('pNovaSenha').value = ''; $('pConfirmaSenha').value = '';
+  olhoPerfil($('pNovaSenha'), $('pOlho1'), false); olhoPerfil($('pConfirmaSenha'), $('pOlho2'), false);
+  $('pSenhaForm').hidden = true; $('pSenhaVer').hidden = false;
+}
+$('pEditaSenha').onclick = abreEditaSenha;
+$('pCancelaSenha').onclick = () => { msgConta(); fechaEditaSenha(); };
 $('pMudaSenha').onclick = async () => {
   const b = $('pMudaSenha'); if (b.disabled) return;
   msgConta();
@@ -2265,8 +2308,7 @@ $('pMudaSenha').onclick = async () => {
   try {
     await comConta('/auth/v1/user', { metodo:'PUT', corpo:{ password:n1 } });
     if (!conta || conta.id !== dono) return;
-    $('pNovaSenha').value = ''; $('pConfirmaSenha').value = '';
-    olhoPerfil($('pNovaSenha'), $('pOlho1'), false); olhoPerfil($('pConfirmaSenha'), $('pOlho2'), false);
+    fechaEditaSenha();
     msgConta('', 'Senha mudada. Use a nova senha na próxima vez que entrar.');
   } catch (e) {
     if (conta && conta.id === dono) msgConta(e.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : falou(e));
@@ -2285,7 +2327,7 @@ $('pArq').addEventListener('change', () => {
 /* ============ Conta e banco de dados (Supabase) ============ */
 // A chave abaixo é a pública: pode ficar no jogo. Quem protege os dados são as regras do banco (supabase/banco.sql).
 const BANCO = 'https://xtdvildlboveymtmnisn.supabase.co', CHAVEPUB = 'sb_publishable_3nnc_WAv-ql1ychpjrzAqw_1bTx5Bal';
-let cfgNova = null, renovando = null, corrida = null, recuperouSenha = false;
+let cfgNova = null, renovando = null, corrida = null, recuperouSenha = false, emailSalvo = '';
 const urlFoto = (id, v) => `${BANCO}/storage/v1/object/public/fotos/${id}.jpg?v=${v}`;
 const falha = (status, codigo, msg) => Object.assign(new Error(msg || codigo || 'falha'), { status, codigo });
 function falou(e){ return !e || e.status === 0 ? 'Sem internet. Confira a conexão e tente de novo.' : e.status === 429 ? 'Muitas tentativas seguidas. Espere um pouco e tente de novo.' : e.status === 401 ? 'Entre na sua conta de novo.' : e.status === 403 ? 'Só a conta do dono do jogo pode fazer isso.' : e.status === 413 || e.codigo === 'foto_grande' ? 'A foto ficou grande demais. Escolha uma imagem menor.' : 'Não deu certo agora. Tente de novo daqui a pouco.'; }
@@ -2468,12 +2510,12 @@ async function buscaRanking(m, periodo = periodoRanking){
     l = q && Array.isArray(q.jogadores) ? q.jogadores : [];
   } else {
     const ordem = m === 'yes' ? 'moedas.desc,ms.desc,jogador.asc' : 'ms.desc,jogador.asc';
-    l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${ordem}&limit=${limite}`);
+    l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,x1,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${ordem}&limit=${limite}`);
   }
   rankings[periodo][m] = l.map(o => {
     const perfil = o.perfis || o;
     return { id:o.jogador || o.id, ms:o.ms, moedas:o.moedas, nome:perfil.nome, avatar:perfil.avatar, foto:perfil.foto,
-      verificado:perfil.influenciador ? 'influenciador' : perfil.verificado,
+      verificado:perfil.influenciador ? 'influenciador' : perfil.x1 ? 'x1' : perfil.verificado,
       titulo:perfil.titulo || (perfil.t && perfil.t.texto) || null };
   });
 }
@@ -2688,9 +2730,21 @@ const musicaGeral = (() => {
 
 // Chat: todo mundo que tem conta lê e escreve. O banco guarda as últimas mensagens e avisa quem está com o jogo aberto pelo canal "chat"
 const chat = (() => {
-  const lista = $('chLista'), rola = $('chRola'), campo = $('chTexto'), LIM = 80; let l = [], calados = new Set(), calado = 0, dono = null, abertaEm = 0, veio = false, rel = 0, buscando = false;
+  const lista = $('chLista'), rola = $('chRola'), campo = $('chTexto'), LIM = 80; let l = [], calados = new Set(), calado = 0, dono = null, abertaEm = 0, veio = false, rel = 0, buscando = false, modo = 'todos', podeServidor = null;
   const aberto = () => !$('chat').hidden, perto = () => rola.scrollHeight-rola.scrollTop-rola.clientHeight < 90, fundo = () => { rola.scrollTop = rola.scrollHeight; $('chBaixo').hidden = true; };
   const lido = () => Number(db.get('chatLido', 0)) || 0, erro = t => { $('chErro').textContent = t || ''; $('chErro').hidden = !t; };
+  const souAdm = () => !!(conta && conta.admin), souInf = () => !!(conta && (conta.influenciador || conta.verificado === 'influenciador'));
+  const podeFalar = () => souAdm() || (podeServidor !== null ? podeServidor : modo === 'todos' || (modo === 'influenciador' && souInf()));
+  function aplicaModoChat(){
+    const pode = podeFalar();
+    $('chForm').hidden = !pode;
+    $('chBloqueado').hidden = pode;
+    $('chModos').hidden = !souAdm();
+    document.querySelectorAll('#chModos [data-chatmodo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.chatmodo === modo ? 'true' : 'false'));
+    campo.disabled = !pode;
+    if (pode) $('chBaixo').hidden = true; else erro('');
+    botao();
+  }
   const hora = t => { const d = new Date(t), h = new Date(), p = n => String(n).padStart(2, '0'); return d.toDateString() === h.toDateString() ? `${p(d.getHours())}:${p(d.getMinutes())}` : `${p(d.getDate())}/${p(d.getMonth()+1)}`; };
   function novas(){ const n = conta ? l.filter(m => m.id > lido() && m.de.id !== conta.id).length : 0, e = $('chNovas'), t = n > 9 ? '9+' : String(n); if (e.textContent !== t) e.textContent = t; e.hidden = !n; $('bChat').setAttribute('aria-label', n ? `Chat, ${n} mensagens novas` : 'Chat'); }
   function leu(){ if (l.length && !document.hidden) db.set('chatLido', Math.max(lido(), l[l.length-1].id)); novas(); }
@@ -2718,23 +2772,24 @@ const chat = (() => {
   function tira(id){ const n = l.length; l = l.filter(m => m.id !== id); if (l.length !== n){ if (aberto()) pinta(); novas(); } }
   async function busca(){
     if (buscando || !sessao || !conta) return; buscando = true; const de = conta.id;
-    try { const r = await rpc('chat_le'); if (!conta || conta.id !== de) return; const antes = l.map(m => m.id).join(), p = !veio || perto(); l = (r.msgs || []).filter(vale); calados = new Set(r.calados || []); calado = Number(r.calado) || 0; const mudou = !veio || l.map(m => m.id).join() !== antes; veio = true; if (aberto()){ if (mudou){ pinta(); if (p) fundo(); else $('chBaixo').hidden = false; } leu(); } else novas(); }
+    try { const r = await rpc('chat_le'); if (!conta || conta.id !== de) return; const antes = l.map(m => m.id).join(), p = !veio || perto(); l = (r.msgs || []).filter(vale); calados = new Set(r.calados || []); calado = Number(r.calado) || 0; modo = modoChatDe({ chatModo:r.modo, chatFechado:r.fechado }); podeServidor = typeof r.pode === 'boolean' ? r.pode : null; aplicaModoChat(); const mudou = !veio || l.map(m => m.id).join() !== antes; veio = true; if (aberto()){ if (mudou){ pinta(); if (p) fundo(); else $('chBaixo').hidden = false; } leu(); } else novas(); }
     catch (e){ if (aberto() && !veio){ $('chVazio').textContent = falou(e); $('chVazio').hidden = false; } } finally { buscando = false; }
   }
-  const botao = () => $('chVai').disabled = !campo.value.trim() || campo.dataset.indo === '1';
+  const botao = () => $('chVai').disabled = !campo.value.trim() || campo.dataset.indo === '1' || !podeFalar();
   // com o teclado do celular aberto, a tela do chat encolhe para o campo e as últimas mensagens continuarem à vista
   const vv = window.visualViewport; function cabe(){ const t = $('chat'); if (!vv || !aberto()) return; const p = perto(), menor = innerHeight-vv.height > 80 && vv.scale < 1.05; t.style.height = menor ? vv.height+'px' : ''; t.style.top = menor ? vv.offsetTop+'px' : ''; t.style.bottom = menor ? 'auto' : ''; if (p) fundo(); }
   if (vv){ vv.addEventListener('resize', cabe); vv.addEventListener('scroll', cabe); }
-  $('bChat').onclick = () => { if (!conta || !sessao) return dica('Entre na sua conta para usar o chat.'); volta = 'menu'; abertaEm = 0; erro(); botao(); tela('chat'); pinta(); fundo(); leu(); busca(); clearInterval(rel); rel = setInterval(() => { if (!aberto()) return clearInterval(rel); if (!document.hidden) busca(); }, 20000); };
+  document.querySelectorAll('#chModos [data-chatmodo]').forEach(b => b.onclick = () => { if (!souAdm()) return; modo = b.dataset.chatmodo; podeServidor = true; cfg.chatModo = modo; cfg.chatFechado = modo === 'fechado'; aplicaModoChat(); salvaCfg(); });
+  $('bChat').onclick = () => { if (!conta || !sessao) return dica('Entre na sua conta para usar o chat.'); volta = 'menu'; abertaEm = 0; erro(''); aplicaModoChat(); tela('chat'); pinta(); fundo(); leu(); busca(); clearInterval(rel); rel = setInterval(() => { if (!aberto()) return clearInterval(rel); if (!document.hidden) busca(); }, 20000); };
   $('chBaixo').onclick = fundo; rola.addEventListener('scroll', () => { if (perto()) $('chBaixo').hidden = true; }, { passive:true });
   campo.addEventListener('input', () => { erro(); botao(); }); $('chVai').addEventListener('pointerdown', e => e.preventDefault());   // mantém o teclado aberto depois de enviar
   $('chForm').addEventListener('submit', async e => { e.preventDefault(); const t = campo.value.trim(); if (!t || campo.dataset.indo === '1') return; campo.dataset.indo = '1'; campo.value = ''; botao(); erro();
     try { chega(await rpc('chat_manda', { p_texto:t })); fundo(); }
-    catch (x){ if (!campo.value) campo.value = t; if (x.message === 'calado' && !calado) await busca(); erro(x.message === 'espere' ? 'Calma! Espere um pouquinho para mandar outra.' : x.message === 'calado' ? `Um dono do jogo silenciou você no chat${calado ? ` até ${new Date(calado).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}` : ''}.` : falou(x)); }
-    campo.dataset.indo = ''; botao(); });
+    catch (x){ if (!campo.value) campo.value = t; const bloq = ['chat_fechado','chat_adm','chat_influenciador'].includes(x.message); if (bloq){ modo = x.message === 'chat_fechado' ? 'fechado' : x.message === 'chat_adm' ? 'adm' : 'influenciador'; podeServidor = false; } if (x.message === 'calado' && !calado) await busca(); if (!bloq) erro(x.message === 'espere' ? 'Calma! Espere um pouquinho para mandar outra.' : x.message === 'calado' ? `Um dono do jogo silenciou você no chat${calado ? ` até ${new Date(calado).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}` : ''}.` : falou(x)); }
+    campo.dataset.indo = ''; aplicaModoChat(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) busca(); });
-  return { ouve(ev, p){ if (ev === 'fala') chega(p); else if (ev === 'apaga') tira(Number(p.id)); },
-    troca(id){ if (id === dono) return; dono = id; l = []; veio = false; calados.clear(); calado = 0; novas(); if (id) busca(); } };
+  return { ouve(ev, p){ if (ev === 'fala') chega(p); else if (ev === 'apaga') tira(Number(p.id)); else if (ev === 'modo') busca(); },
+    troca(id){ if (id === dono) return; dono = id; l = []; veio = false; calados.clear(); calado = 0; modo = 'todos'; podeServidor = null; campo.disabled = false; aplicaModoChat(); novas(); if (id) busca(); } };
 })();
 
 /* ============ Assistir um jogador ============ */
