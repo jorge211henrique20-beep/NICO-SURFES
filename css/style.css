@@ -366,7 +366,7 @@ ol.rank .x{width:2.4rem;height:2.4rem}
 /* selo de verificado */
 .fim{white-space:nowrap}.selo{display:inline-block;width:1.24em;height:1.24em;margin-left:.24em;line-height:0;vertical-align:-.25em}.selo svg{display:block;width:100%;height:100%;overflow:visible}
 .selo path{fill:none;stroke-linecap:round;stroke-linejoin:round}.selo .f{fill:#1fa2ff;stroke:var(--ink);stroke-width:2}.selo .b{stroke:#9be0ff;stroke-width:1.500}.selo .v{stroke:#fff;stroke-width:3}
-.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}.fim .selo+.selo{margin-left:.14em}
+.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}.selo.dev .f{fill:#141b33}.selo.dev .v{stroke:#ffd02e;stroke-width:2.600}.fim .selo+.selo{margin-left:.14em}
 ol.rank .selo{width:1.52em;height:1.52em;vertical-align:-.4em}.nomeG{white-space:normal}
 #menu .perfil .fim{display:flex;align-items:center;white-space:nowrap!important}#menu .perfil .txt{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 .12em;margin-left:-.12em}#menu .perfil .selo{flex:none;margin-left:.12em}
 @media(max-width:400px){#menu .perfil:has(.selo) .lapis{display:none}}

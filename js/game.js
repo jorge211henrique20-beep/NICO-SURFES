@@ -1954,14 +1954,15 @@ const X = '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></
 function confirma(b, txt, faz){ const antes = b.innerHTML; let t; b.onclick = async () => { if (!b.dataset.ok){ b.dataset.ok = 1; b.textContent = txt; b.classList.add('certo'); t = setTimeout(() => { delete b.dataset.ok; b.innerHTML = antes; b.classList.remove('certo'); }, 3500); return; } clearTimeout(t); b.disabled = true; await faz(); b.disabled = false; delete b.dataset.ok; b.innerHTML = antes; b.classList.remove('certo'); }; }
 // selos de conta verificada: só o banco decide quem tem (perfis.verificado / x1 / influenciador).
 // Quem tem mais de um selo mostra todos lado a lado: o azul primeiro e os outros do lado dele.
-const ORDEM_SELOS = ['verificado', 'influenciador', 'x1'];
+const ORDEM_SELOS = ['dev', 'verificado', 'influenciador', 'x1'];
 function selosDe(s){
   const lista = [];
   const add = x => { if (!lista.includes(x)) lista.push(x); };
-  const de = v => { if (v === true || v === 'verificado') add('verificado'); else if (v === 'influenciador' || v === 'x1') add(v); };
+  const de = v => { if (v === true || v === 'verificado') add('verificado'); else if (v === 'influenciador' || v === 'x1' || v === 'dev') add(v); };
   if (Array.isArray(s)) s.forEach(de);
   else if (s && typeof s === 'object'){
     if (Array.isArray(s.selos)) s.selos.forEach(de);
+    if (s.desenvolvedor === true) add('dev');
     if (s.influenciador === true) add('influenciador');
     if (s.x1 === true) add('x1');
     if (typeof s.verificado_azul === 'boolean'){ if (s.verificado_azul) add('verificado'); }
@@ -1977,10 +1978,10 @@ function poeNome(el, nome, selo, umaLinha){
   txt.className = 'txt'; txt.textContent = nome.slice(i); fim.className = 'fim'; if (nome.length-i > 11) fim.style.whiteSpace = 'normal'; fim.append(txt); el.replaceChildren(nome.slice(0, i), fim);   // os selos nunca se separam da última palavra
   for (const tipo of lista){
     const v = document.createElement('span');
-    v.className = tipo === 'influenciador' ? 'selo inf' : tipo === 'x1' ? 'selo x1' : 'selo';
-    v.setAttribute('role', 'img'); v.setAttribute('aria-label', tipo === 'influenciador' ? 'Influenciador' : tipo === 'x1' ? 'Verificado X1' : 'Conta verificada');
-    v.title = tipo === 'influenciador' ? 'Influenciador' : 'Conta verificada';
-    v.innerHTML = '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>';
+    v.className = tipo === 'dev' ? 'selo dev' : tipo === 'influenciador' ? 'selo inf' : tipo === 'x1' ? 'selo x1' : 'selo';
+    v.setAttribute('role', 'img'); v.setAttribute('aria-label', tipo === 'dev' ? 'Desenvolvedor' : tipo === 'influenciador' ? 'Influenciador' : tipo === 'x1' ? 'Verificado X1' : 'Conta verificada');
+    v.title = tipo === 'dev' ? 'Desenvolvedor' : tipo === 'influenciador' ? 'Influenciador' : 'Conta verificada';
+    v.innerHTML = tipo === 'dev' ? '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="v" d="m8.4 9.4-3.1 3.1 3.1 3.1M16.2 9.4l3.1 3.1-3.1 3.1M13.9 8.6l-2.7 7.8"/></svg>' : '<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="f" d="M9.34 3.82Q12 -0.1 14.66 3.82Q19.11 2.21 18.96 6.95Q23.51 8.26 20.6 12Q23.51 15.74 18.96 17.05Q19.11 21.79 14.66 20.18Q12 24.1 9.34 20.18Q4.89 21.79 5.04 17.05Q0.49 15.74 3.4 12Q0.49 8.26 5.04 6.95Q4.89 2.21 9.34 3.82z"/><path class="b" d="M6.700 9.300a6.200 6.200 0 0 1 6-3.700"/><path class="v" d="m7.900 12.400 2.800 2.800 5.500-5.900"/></svg>';
     fim.append(v);
   }
 }
@@ -2141,7 +2142,7 @@ function pintaTitulos(){
 async function pintaJogadores(){
   const vez = ++tBuscaN, q = $('tBusca').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, ''), ul = $('tLista'), nota = t => { const li = document.createElement('p'); li.className = 'note'; li.textContent = t; ul.replaceChildren(li); };
   if (!ul.children.length) nota('Carregando…'); let l;
-  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo,titulos_jogador(titulo)&order=nome&limit=50'+(q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : '')); } catch (e){ if (vez === tBuscaN) nota(falou(e)); return; }
+  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,desenvolvedor,titulo,titulos_jogador(titulo)&order=nome&limit=50'+(q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : '')); } catch (e){ if (vez === tBuscaN) nota(falou(e)); return; }
   if (vez !== tBuscaN) return; if (!l.length) return nota('Nenhum jogador com esse nome.');
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small'), b = document.createElement('button'), meus = j.titulos_jogador || [], tem = meus.some(t => t.titulo === tSel), dele = titulos.find(t => t.id === j.titulo);
     n.className = 'n'; poeNome(n, j.nome, j); s.textContent = (dele ? dele.texto : 'Sem título')+(meus.length > 1 ? ` · tem ${meus.length} títulos` : ''); d.append(n, s); b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar o título de' : 'Dar o título para'} ${j.nome}`);
@@ -2168,11 +2169,11 @@ function abreInfl(){ avisaInfl(); $('iBusca').value = ''; pintaSeloTipo(); pinta
 async function pintaInfl(){
   const vez = ++iBuscaN, tipo = seloTipo, s = SELOS[tipo], q = $('iBusca').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, ''), ul = $('iLista'), nota = t => { const li = document.createElement('p'); li.className = 'note'; li.textContent = t; ul.replaceChildren(li); };
   nota('Carregando…'); let l;
-  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,titulo&order=nome&limit=50' + (q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : `&${s.campo}=eq.true`)); } catch (e){ if (vez === iBuscaN) nota(falou(e)); return; }
+  try { l = await comConta('/rest/v1/perfis?select=id,nome,avatar,foto,verificado,influenciador,x1,desenvolvedor,titulo&order=nome&limit=50' + (q ? '&nome=ilike.'+encodeURIComponent('*'+q+'*') : `&${s.campo}=eq.true`)); } catch (e){ if (vez === iBuscaN) nota(falou(e)); return; }
   if (vez !== iBuscaN) return; if (!l.length) return nota(q ? 'Nenhum jogador com esse nome.' : s.ninguem);
   ul.replaceChildren(...l.map(j => { const li = document.createElement('li'), d = document.createElement('div'), n = document.createElement('span'), s2 = document.createElement('small'), b = document.createElement('button'), tem = !!j[s.campo];
     n.className = 'n'; poeNome(n, j.nome, j);
-    const selos = [j.verificado ? 'Tem selo de verificado' : null, j.influenciador ? 'Tem selo de influencer' : null, j.x1 ? 'Tem selo roxo de X1' : null].filter(Boolean);
+    const selos = [j.desenvolvedor ? 'Desenvolvedor' : null, j.verificado ? 'Tem selo de verificado' : null, j.influenciador ? 'Tem selo de influencer' : null, j.x1 ? 'Tem selo roxo de X1' : null].filter(Boolean);
     s2.textContent = selos.length ? selos.join(' · ') : 'Sem selo'; d.append(n, s2);
     b.type = 'button'; b.textContent = tem ? 'Tirar' : 'Dar'; b.classList.toggle('tira', tem); b.setAttribute('aria-label', `${tem ? 'Tirar' : 'Dar'} ${s.frase} ${tem ? 'de' : 'para'} ${j.nome}`);
     b.onclick = async () => { b.disabled = true; try { await rpc('adm_selo', { p_jogador:j.id, p_tipo:tipo, p_on:!tem }); avisaInfl(tem ? `${j.nome} não tem mais o ${s.frase}.` : `${j.nome} ganhou o ${s.frase}!`); if (conta && j.id === conta.id) await atualizaConta(); } catch (e){ avisaInfl(falou(e), true); } await pintaInfl(); b.disabled = false; };
@@ -2341,7 +2342,7 @@ $('pMudaSenha').onclick = async () => {
     fechaEditaSenha();
     msgConta('', 'Senha mudada. Use a nova senha na próxima vez que entrar.');
   } catch (e) {
-    if (conta && conta.id === dono) msgConta(e.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : falou(e));
+    if (conta && conta.id === dono) msgConta(e.codigo === 'weak_password' ? 'Essa senha é fraca. Escolha outra.' : e.status === 403 ? 'Sua sessão não vale para trocar a senha. Saia da conta, entre de novo e tente de novo.' : falou(e));
   } finally { if (conta && conta.id === dono){ b.disabled = false; b.textContent = 'Mudar senha'; } }
 };
 for (const [campo, botao] of [['pEmail', 'pSalvaEmail'], ['pNovaSenha', 'pMudaSenha'], ['pConfirmaSenha', 'pMudaSenha']])
@@ -2411,7 +2412,8 @@ async function comConta(caminho, o = {}, contexto = null){
     if (!contextoValido(contexto)) return null;
     return await pede(caminho, { ...o, token:t });
   } catch (e){
-    if (e.status !== 401 || !sessao || !contextoValido(contexto)) throw e;
+    const deNovo = e.status === 401 || (e.status === 403 && caminho.startsWith('/auth/'));
+    if (!deNovo || !sessao || !contextoValido(contexto)) throw e;
     const t = await token(true);
     if (!contextoValido(contexto)) return null;
     return await pede(caminho, { ...o, token:t });
@@ -2540,12 +2542,12 @@ async function buscaRanking(m, periodo = periodoRanking){
     l = q && Array.isArray(q.jogadores) ? q.jogadores : [];
   } else {
     const ordem = m === 'yes' ? 'moedas.desc,ms.desc,jogador.asc' : 'ms.desc,jogador.asc';
-    l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,x1,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${ordem}&limit=${limite}`);
+    l = await pede(`/rest/v1/recordes?select=jogador,ms,moedas,perfis(nome,avatar,foto,verificado,influenciador,x1,desenvolvedor,t:titulos!perfis_titulo_fkey(texto))&modo=eq.${m}&order=${ordem}&limit=${limite}`);
   }
   rankings[periodo][m] = l.map(o => {
     const perfil = o.perfis || o;
     return { id:o.jogador || o.id, ms:o.ms, moedas:o.moedas, nome:perfil.nome, avatar:perfil.avatar, foto:perfil.foto,
-      verificado:perfil.verificado, verificado_azul:perfil.verificado_azul, influenciador:perfil.influenciador, x1:perfil.x1,
+      verificado:perfil.verificado, verificado_azul:perfil.verificado_azul, desenvolvedor:perfil.desenvolvedor, influenciador:perfil.influenciador, x1:perfil.x1,
       titulo:perfil.titulo || (perfil.t && perfil.t.texto) || null };
   });
 }
@@ -3034,7 +3036,7 @@ const mp = (() => {
   /* ---- lado do host: é o servidor ---- */
   const limpaPele = p => ({ r:p && typeof p.r === 'string' && Object.hasOwn(CODIGOS, p.r) && CODIGOS[p.r].roupa ? p.r : null, c:!!(p && p.c) });
   const minhaPele = () => ({ r:Object.keys(CODIGOS).find(k => CODIGOS[k].roupa && tem(k)) || null, c:tem('CABECAO') });
-  const cartao = () => ({ id:conta.id, nome:conta.nome, avatar:conta.avatar, foto:conta.foto, verificado:conta.verificado, verificado_azul:conta.verificado_azul, influenciador:conta.influenciador, x1:conta.x1, titulo:conta.titulo });
+  const cartao = () => ({ id:conta.id, nome:conta.nome, avatar:conta.avatar, foto:conta.foto, verificado:conta.verificado, verificado_azul:conta.verificado_azul, desenvolvedor:conta.desenvolvedor, influenciador:conta.influenciador, x1:conta.x1, titulo:conta.titulo });
   async function sinalHost(de, d){
     if (!sala) return;
     let L = sala.links.get(de.id);
@@ -3252,8 +3254,8 @@ const mp = (() => {
         tenta(0);
       }
     }
-    // Nathan/NICO mortos no 1v1: quem ficou vivo ganha o verificado roxo (só 1 vez; se já tiver, não ganha de novo)
-    if (sala && conta && (conta.id === NICO_OWNER || conta.id === NATHAN_MP) && !o.saiu && !partida.roxoRegistrada){
+    // adm morto no 1v1: quem ficou vivo ganha o verificado roxo (só 1 vez; se já tiver, não ganha de novo)
+    if (sala && conta && conta.admin && !o.saiu && !partida.roxoRegistrada){
       const s = sala, p = partida, outro = p.gente.find(g => g.id !== conta.id);
       const outroMorto = outro && ((p.res[outro.vaga] && p.res[outro.vaga].fora) || (p.outros[outro.vaga] && p.outros[outro.vaga].fora));
       if (p.gente.length === 2 && outro && !outroMorto){
