@@ -366,7 +366,28 @@ ol.rank .x{width:2.4rem;height:2.4rem}
 /* selo de verificado */
 .fim{white-space:nowrap}.selo{display:inline-block;width:1.24em;height:1.24em;margin-left:.24em;line-height:0;vertical-align:-.25em}.selo svg{display:block;width:100%;height:100%;overflow:visible}
 .selo path{fill:none;stroke-linecap:round;stroke-linejoin:round}.selo .f{fill:#1fa2ff;stroke:var(--ink);stroke-width:2}.selo .b{stroke:#9be0ff;stroke-width:1.500}.selo .v{stroke:#fff;stroke-width:3}
-.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}.selo.dev .f{fill:#141b33}.selo.dev .v{stroke:#ffd02e;stroke-width:2.600}.fim .selo+.selo{margin-left:.14em}
+.selo.inf .f{fill:#e5202e}.selo.inf .b{stroke:#ffc2c2}.selo.x1 .f{fill:#8b2fe0}.selo.x1 .b{stroke:#dcb8ff}.selo.dev .f{fill:#141b33}.selo.dev .v{stroke:#ffd02e;stroke-width:2.600}
+.logos-abertura{display:flex;align-items:center;justify-content:center;gap:clamp(.6rem,3vw,1.2rem);flex-wrap:nowrap}
+.logos-abertura #eLogo .logo{width:min(10rem,34vw,30vh)}
+.sniper-logo{display:flex;align-items:center;gap:.55rem}
+.sniper-logo svg{width:min(3.6rem,12vw);height:min(3.6rem,12vw);flex:none}
+.sniper-logo span{display:flex;flex-direction:column;line-height:1.02}
+.sniper-logo b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:min(1.8rem,6.5vw);letter-spacing:.06em;color:#ffd02e;-webkit-text-stroke:.05em var(--ink);paint-order:stroke fill}
+@media(max-height:480px) and (orientation:landscape){.logos-abertura{grid-row:1/5}.sniper-logo svg{width:2rem;height:2rem}.sniper-logo b{font-size:1rem}}
+#chat .bar #ticketBotao{margin-left:auto}
+#ticketPainel{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + .6rem);z-index:60;width:min(34rem,94vw);max-height:calc(100dvh - 1.2rem);overflow-y:auto;margin:0;padding:.8rem 1rem 1rem}
+#ticketPainel label{display:block;margin:.6rem 0 .25rem;font-weight:700}
+#ticketPainel textarea.field,#ticketPainel select.field{width:100%}
+#ticketPainel textarea.field{resize:vertical}
+.ticket-topo{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.ticket-topo h3{margin:0}
+.bot-sniper{background:linear-gradient(#3a2f10,#241c08);border:2px solid #ffd02e;border-radius:.8rem;padding:.45rem .7rem;margin:.3rem 0 .6rem}
+.sniper-nome{color:#ffd02e;letter-spacing:.05em}
+.tickets-lista{list-style:none;margin:.6rem 0;padding:0;display:flex;flex-direction:column;gap:.6rem}
+.tickets-lista li{background:#151a33;border:2px solid var(--ink);border-radius:.8rem;padding:.6rem .8rem}
+.ticket-cabeca{font-weight:900;color:#ffd02e}
+.ticket-resposta{margin-top:.4rem;background:#0f3d24;border-radius:.6rem;padding:.45rem .6rem}
+.ticket-resp-input{width:100%;margin-top:.5rem}.fim .selo+.selo{margin-left:.14em}
 ol.rank .selo{width:1.52em;height:1.52em;vertical-align:-.4em}.nomeG{white-space:normal}
 #menu .perfil .fim{display:flex;align-items:center;white-space:nowrap!important}#menu .perfil .txt{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 .12em;margin-left:-.12em}#menu .perfil .selo{flex:none;margin-left:.12em}
 @media(max-width:400px){#menu .perfil:has(.selo) .lapis{display:none}}
@@ -670,3 +691,28 @@ ol.rank .n small{display:block;margin-top:.12rem;color:#ffe28a;font-weight:800;f
 .icon.musica .esc{width:2.25rem;height:2.25rem;overflow:visible}
 @media(max-width:760px),(orientation:portrait){#menu .top{align-items:flex-end}}
 @media(orientation:portrait){#menu .top #bMega{position:static;top:auto;right:auto}}
+
+/* ===== botao JOGAR turbinado: pulso com brilho, varredura de luz e play em circulo ===== */
+#menu #bJogar { overflow:hidden; font-size:clamp(1.8rem,8.2vh,3.4rem); min-height:clamp(4.4rem,13.5vh,6.4rem); padding:.55rem 2.2rem .55rem 1.15rem; gap:.65em;
+  background:linear-gradient(#7ee64b 50%,#3ec41f 50%) padding-box,var(--ink) border-box; animation:jogarPulsa 1.6s ease-in-out infinite }
+#menu #bJogar::after { content:""; position:absolute; top:-12%; bottom:-12%; left:0; width:34%; pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgb(255 255 255/.55),transparent); transform:translateX(-130%) skewX(-18deg); animation:jogarBrilho 2.8s ease-in-out infinite }
+#menu #bJogar .play { width:1.45em; height:1.45em; flex:none; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 35% 30%,#ffffff,#cdf7b0 72%); border:3px solid var(--ink);
+  box-shadow:inset 0 -3px 0 rgb(20 90 20/.25),0 3px 0 1px var(--ink); animation:jogarVai 1.6s ease-in-out infinite }
+#menu #bJogar .play .i { width:55%; height:55%; margin-left:.14em }
+#menu #bJogar .play .f { fill:#1cb423 }
+#menu #bJogar:is(:hover,:active,:focus-visible:active) { animation:none }
+@media (hover:hover) { #menu #bJogar:hover { transform:translateY(-3px) scale(1.03); filter:brightness(1.12) } }
+#menu #bJogar:disabled { animation:none }
+#menu #bJogar:disabled::after { display:none }
+@keyframes jogarPulsa {
+  0%,100% { transform:scale(1); box-shadow:inset 0 0 0 var(--anel) var(--luz),0 var(--alt) 0 -1px var(--lado),0 var(--alt) 0 3px var(--ink),0 calc(var(--alt) + 10px) 14px rgb(8 12 36/.45),0 0 0 0 rgb(140 255 90/.55) }
+  50% { transform:scale(1.045); box-shadow:inset 0 0 0 var(--anel) var(--luz),0 var(--alt) 0 -1px var(--lado),0 var(--alt) 0 3px var(--ink),0 calc(var(--alt) + 10px) 14px rgb(8 12 36/.45),0 0 28px 7px rgb(140 255 90/.65) }
+}
+@keyframes jogarBrilho { 0% { transform:translateX(-130%) skewX(-18deg) } 45%,100% { transform:translateX(330%) skewX(-18deg) } }
+@keyframes jogarVai { 0%,100% { transform:translateX(0) } 50% { transform:translateX(.09em) } }
+@media (prefers-reduced-motion:reduce) {
+  #menu #bJogar, #menu #bJogar .play { animation:none }
+  #menu #bJogar::after { display:none }
+}
